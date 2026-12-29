@@ -4,7 +4,7 @@ Une section par version, la plus récente d'abord. La section « Unreleased » r
 
 ---
 
-## Unreleased
+## v0.1.0 — 2026-12-29
 
 ### Ajouté
 
