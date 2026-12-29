@@ -4,8 +4,8 @@ Les plugins [Claude Code](https://code.claude.com/docs/en/plugins) de l'auteur, 
 
 | Plugin | Commande | Ce qu'elle fait |
 |---|---|---|
-| `session` | `/session:coupe` | écrit l'état du travail avant un `/clear`, et donne la commande pour reprendre |
-| | `/session:reprise` | retrouve le suivi, le compare à l'état réel, dit où on en est, sans rien modifier |
+| `session` | `/session:save` | écrit l'état du travail avant un `/clear`, et donne la commande pour reprendre |
+| | `/session:resume` | retrouve le suivi, le compare à l'état réel, dit où on en est, sans rien modifier |
 
 Les commandes se déclenchent aussi en le disant : « on coupe », « on reprend ».
 

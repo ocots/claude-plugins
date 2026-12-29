@@ -8,4 +8,4 @@ Une section par version, la plus récente d'abord. La section « Unreleased » r
 
 ### Ajouté
 
-- **`session`** : `/session:coupe`, repris des dépôts de cours, qui donne maintenant une commande de reprise ; `/session:reprise`, nouveau, qui retrouve le suivi et dit où on en est sans rien modifier.
+- **`session`** : `/session:save`, repris des dépôts de cours, qui donne maintenant une commande de reprise ; `/session:resume`, nouveau, qui retrouve le suivi et dit où on en est sans rien modifier.

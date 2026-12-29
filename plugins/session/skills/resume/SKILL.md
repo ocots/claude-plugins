@@ -1,12 +1,12 @@
 ---
-name: reprise
-description: Reprend un travail laissé par une séance précédente. Retrouve le suivi, le compare à l'état réel des dépôts, puis dit où on en est et quoi faire ensuite, sans rien modifier. À utiliser quand l'auteur tape /session:reprise, dit « on reprend », « reprends #123 » ou « où en était-on ».
+name: resume
+description: Reprend un travail laissé par une séance précédente. Retrouve le suivi, le compare à l'état réel des dépôts, puis dit où on en est et quoi faire ensuite, sans rien modifier. À utiliser quand l'auteur tape /session:resume, dit « on reprend », « reprends #123 » ou « où en était-on ».
 argument-hint: "[issue, PR, fichier de suivi ou worktree]"
 ---
 
 # Reprendre là où on s'était arrêté
 
-But : dire à l'auteur où en est le travail, sans qu'il réexplique rien. C'est le pendant de `/session:coupe`.
+But : dire à l'auteur où en est le travail, sans qu'il réexplique rien. C'est le pendant de `/session:save`.
 
 Ce que l'auteur veut reprendre : $ARGUMENTS
 
