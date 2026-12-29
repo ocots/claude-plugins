@@ -21,9 +21,16 @@ def frontmatter(text):
     return {key.strip(): value.strip() for key, value in pairs}
 
 
+def reserved():
+    """Les noms des commandes de Claude Code."""
+    lines = (Path(__file__).resolve().parent / "reserved.txt").read_text("utf-8").splitlines()
+    return {name for line in lines if not line.startswith("#") for name in line.split()}
+
+
 def check(root):
     """La liste des erreurs, vide si tout va bien."""
     errors = []
+    taken = reserved()
     catalogue = json.loads((root / ".claude-plugin/marketplace.json").read_text("utf-8"))
     declared = {p["name"]: p["source"] for p in catalogue["plugins"]}
     folders = {p.name for p in (root / "plugins").iterdir() if p.is_dir()}
@@ -39,6 +46,8 @@ def check(root):
 
     for name in sorted(folders & declared.keys()):
         folder = root / "plugins" / name
+        if name in taken:
+            errors.append(f"plugins/{name} : « {name} » est déjà une commande de Claude Code")
         if declared[name] != f"./plugins/{name}":
             errors.append(f"marketplace.json : la source de « {name} » est {declared[name]}")
         manifest = json.loads((folder / ".claude-plugin/plugin.json").read_text("utf-8"))
@@ -55,6 +64,8 @@ def check(root):
             errors.append(f"plugins/{name} : aucun skill")
         for skill in skills:
             place = skill.parent.relative_to(root)
+            if skill.parent.name in taken:
+                errors.append(f"{place} : « {skill.parent.name} » est déjà une commande de Claude Code")
             fields = frontmatter(skill.read_text("utf-8"))
             if fields.get("name") != skill.parent.name:
                 errors.append(f"{place} : SKILL.md le nomme « {fields.get('name')} »")

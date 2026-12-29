@@ -1,6 +1,6 @@
 ---
 name: save
-description: Prépare un /clear sans rien perdre. Écrit l'état du travail dans le suivi de la tâche et le point de reprise, puis conseille un modèle pour la suite et donne la commande à coller pour reprendre. À utiliser quand l'auteur tape /session:save, dit « on coupe » ou accepte la proposition de couper.
+description: Prépare un /clear sans rien perdre. Écrit l'état du travail dans le suivi de la tâche et le point de reprise, puis conseille un modèle pour la suite et donne la commande à coller pour reprendre. À utiliser quand l'auteur tape /work:save, dit « on coupe » ou accepte la proposition de couper.
 argument-hint: "[ce qu'il ne faut surtout pas oublier]"
 ---
 
@@ -78,7 +78,7 @@ En quelques lignes :
 - la commande de reprise, seule dans un bloc de code, avec le chemin du suivi, par exemple :
 
 ```text
-/session:resume #123, .agents/runs/feat-123-exemple.md (worktree worktrees/exemple)
+/work:pickup #123, .agents/runs/feat-123-exemple.md (worktree worktrees/exemple)
 ```
 
 Puis dire que `/clear` peut être tapé. L'agent ne vide pas la conversation lui-même.

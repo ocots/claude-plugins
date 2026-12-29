@@ -4,6 +4,18 @@ Une section par version, la plus récente d'abord. La section « Unreleased » r
 
 ---
 
+## Unreleased
+
+### Changé
+
+- **`session` devient `work`**, et `/session:resume` devient `/work:pickup` : `session` et `resume` sont déjà des commandes de Claude Code. `/work:save` ne change que de plugin.
+
+### Ajouté
+
+- `bin/check` refuse un plugin ou un skill qui porte le nom d'une commande de Claude Code (`bin/reserved.txt`).
+
+---
+
 ## v0.1.0 — 2026-12-29
 
 ### Ajouté

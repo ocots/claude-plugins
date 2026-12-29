@@ -4,8 +4,8 @@
   "owner": { "name": "Olivier Cots" },
   "plugins": [
     {
-      "name": "session",
-      "source": "./plugins/session",
+      "name": "work",
+      "source": "./plugins/work",
       "description": "Couper une séance de travail sans rien perdre, et la reprendre dans une séance neuve"
     }
   ]
