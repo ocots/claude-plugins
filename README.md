@@ -4,8 +4,8 @@ Les plugins [Claude Code](https://code.claude.com/docs/en/plugins) de l'auteur, 
 
 | Plugin | Commande | Ce qu'elle fait |
 |---|---|---|
-| `session` | `/session:save` | écrit l'état du travail avant un `/clear`, et donne la commande pour reprendre |
-| | `/session:resume` | retrouve le suivi, le compare à l'état réel, dit où on en est, sans rien modifier |
+| `work` | `/work:save` | écrit l'état du travail avant un `/clear`, et donne la commande pour reprendre |
+| | `/work:pickup` | retrouve le suivi, le compare à l'état réel, dit où on en est, sans rien modifier |
 
 Les commandes se déclenchent aussi en le disant : « on coupe », « on reprend ».
 
@@ -13,14 +13,14 @@ Les commandes se déclenchent aussi en le disant : « on coupe », « on reprend
 
 ```bash
 claude plugin marketplace add ocots/claude-plugins
-claude plugin install session@ocots
+claude plugin install work@ocots
 ```
 
 Mettre à jour, après une nouvelle version :
 
 ```bash
 claude plugin marketplace update ocots
-claude plugin update session@ocots
+claude plugin update work@ocots
 ```
 
 ## Ce qui va ici
@@ -36,7 +36,7 @@ Une procédure que l'auteur répète d'un dépôt à l'autre. Le reste a déjà 
 Un plugin est un dossier de `plugins/`, avec son `.claude-plugin/plugin.json` et ses `skills/<nom>/SKILL.md`, et une entrée dans `.claude-plugin/marketplace.json`.
 
 ```bash
-claude --plugin-dir plugins/session        # l'essayer sans l'installer
+claude --plugin-dir plugins/work        # l'essayer sans l'installer
 python3 bin/check                          # le catalogue, les noms, les versions
 python3 -m unittest discover -s tests
 claude plugin validate --strict .

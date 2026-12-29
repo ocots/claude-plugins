@@ -1,0 +1,15 @@
+# Les commandes et les skills de Claude Code (relevés dans la version 2.1.332). Aucun plugin
+# ni skill d'ici ne porte un de ces noms : on taperait l'un pour l'autre.
+add-dir advisor agents alias android app artifacts auto-mode-setup autocompact autofix-pr
+background bashes batch branch brief btw bug checkpoint chrome claude-api claude-approvals clear
+cloud-plugins code-review color compact config context continue copy cost daemon dataviz debug
+desktop doctor effort eval-builder exit export extra-usage fast feedback fewer-permission-prompts
+files focus fork goal heapdump help hooks ide import init insights install install-github-app
+install-slack-app ios keybindings keybindings-help list-agents login logout loop mcp memory mobile
+model new output-style passes pause-memory permissions plan plugin plugin-authoring plugins powerup
+pr-comments privacy-settings project quit radio recap release-notes reload-plugins reload-skills
+remote-control remote-env rename reset restart resume review rewind run sandbox schedule
+scroll-speed security-review session settings share ship simplify skill-doctor skills stats status
+statusline steward stop subtask tasks team-onboarding teleport terminal-setup theme tui ultraplan
+ultrareview undo update update-config upgrade usage usage-credits verify version vim voice
+web-setup wellbeing workflows zoom

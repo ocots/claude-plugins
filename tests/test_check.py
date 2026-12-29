@@ -34,8 +34,8 @@ class Check(unittest.TestCase):
         content = json.dumps({"name": name or folder, "version": version})
         self.write(f"plugins/{folder}/.claude-plugin/plugin.json", content)
 
-    def skill(self, plugin, name="faire", description="description: Fait."):
-        self.write(f"plugins/{plugin}/skills/faire/SKILL.md", f"---\nname: {name}\n{description}\n---\n")
+    def skill(self, plugin, name="faire", description="description: Fait.", folder="faire"):
+        self.write(f"plugins/{plugin}/skills/{folder}/SKILL.md", f"---\nname: {name}\n{description}\n---\n")
 
     def run_check(self):
         return subprocess.run(
@@ -88,6 +88,16 @@ class Check(unittest.TestCase):
     def test_refuses_a_skill_with_another_name(self):
         self.skill("un", name="autre")
         self.assert_refused("SKILL.md le nomme « autre »")
+
+    def test_refuses_the_name_of_a_command_of_claude_code(self):
+        self.skill("un", folder="resume", name="resume")
+        self.assert_refused("plugins/un/skills/resume : « resume » est déjà une commande")
+
+    def test_refuses_a_plugin_named_like_a_command(self):
+        self.catalogue("un", "deux", "session")
+        self.manifest("session")
+        self.skill("session")
+        self.assert_refused("plugins/session : « session » est déjà une commande")
 
     def test_refuses_a_skill_without_description(self):
         self.skill("un", description="")
