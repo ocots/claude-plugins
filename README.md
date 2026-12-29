@@ -6,14 +6,18 @@ Les plugins [Claude Code](https://code.claude.com/docs/en/plugins) de l'auteur, 
 |---|---|---|
 | `work` | `/work:save` | écrit l'état du travail avant un `/clear`, et donne la commande pour reprendre |
 | | `/work:pickup` | retrouve le suivi, le compare à l'état réel, dit où on en est, sans rien modifier |
+| `audits` | `/audits:next` | mène le prochain audit et ouvre une PR en brouillon avec le rapport |
+| | `/audits:board` | montre ce qui est fait, périmé, en cours |
+| | `/audits:fix` | traite les points d'un audit, un par un, avec l'auteur |
 
-Les commandes se déclenchent aussi en le disant : « on coupe », « on reprend ».
+Les commandes se déclenchent aussi en le disant : « on coupe », « on reprend », « fais le prochain audit ».
 
 ## Installer
 
 ```bash
 claude plugin marketplace add ocots/claude-plugins
 claude plugin install work@ocots
+claude plugin install audits@ocots
 ```
 
 Mettre à jour, après une nouvelle version :
@@ -22,6 +26,29 @@ Mettre à jour, après une nouvelle version :
 claude plugin marketplace update ocots
 claude plugin update work@ocots
 ```
+
+## Les audits
+
+Un audit regarde **une question** (les preuves, les notations…) sur **une partie** du document (un chapitre, ou tout). Chaque question a son protocole, dans [`plugins/audits/protocols/`](plugins/audits/protocols).
+
+1. **Choisir** : un script prend d'abord ce qui n'a jamais été fait, puis ce dont le texte a changé depuis, puis ce dont le protocole a changé, puis le plus ancien.
+2. **Auditer** : un agent sans connaissance du travail précédent suit le protocole et compte tout ce qu'il examine.
+3. **Contredire** : un second agent essaie de réfuter les points sérieux. Seuls ceux qui résistent arrivent dans le rapport.
+4. **Garder la trace** : une fiche par audit dans `.agents/audits/` du dépôt audité, avec la date, le commit, l'empreinte du texte et les points. Le tableau se calcule des fiches.
+
+Un audit ne corrige rien, et ne remplace pas la relecture de l'auteur : aucun point trouvé ne veut pas dire qu'il n'y a pas d'erreur.
+
+Dans le dépôt audité, `audits.toml` dit quels audits s'y font, par priorité ; le premier `/audits:next` l'écrit. Les chapitres viennent de `content/structure.toml` ([doc-engine](https://github.com/ocots/doc-engine)). Un dépôt fait autrement nomme ses parties :
+
+```toml
+audits = ["proofs", "bibliography"]
+
+[[unit]]
+id = "section-2"
+files = ["paper/section2.tex"]
+```
+
+**Changer un protocole** : augmenter sa `version` seulement si un audit déjà fait devait être refait. Puis l'essayer sur un texte où des erreurs ont été glissées (`tests/trials/`), quelques minutes : `python3 bin/trial proofs`.
 
 ## Ce qui va ici
 
