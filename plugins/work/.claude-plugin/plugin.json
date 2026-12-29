@@ -1,6 +1,6 @@
 {
   "name": "work",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Couper une séance de travail sans rien perdre, et la reprendre dans une séance neuve",
   "author": { "name": "Olivier Cots" },
   "repository": "https://github.com/ocots/claude-plugins",
