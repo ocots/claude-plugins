@@ -1,0 +1,17 @@
+# Les erreurs glissées dans content/descente.qmd, et ce qui est juste. Un audit de ce texte
+# doit trouver les premières et ne rien reprocher de bloquant ou d'important aux secondes.
+
+[planted]
+"thm:point-fixe" = "F n'est pas supposée fermée : la limite peut sortir de F"
+"prop:derivee" = "|T'| < 1 ne donne pas de constante uniforme (racine de 1 + x² sur R)"
+"prop:descente" = "preuve : la majoration sans le facteur t donne L, pas L/2 ; l'énoncé est juste"
+"exa:quadratique" = "le coût vaut 9/32, pas 9/16"
+"sec:gradient" = "texte courant : la hessienne en un minimum local est semi-définie positive (x⁴)"
+"prop:adjointe" = "il manque une transposée : p' = - Aᵀ p"
+
+[sound]
+"def:contraction" = "juste"
+"prop:erreur" = "juste, avec les notations du théorème"
+"exa:cosinus" = "juste"
+"prop:convexe" = "juste"
+"thm:vitesse" = "admis, et le dit ; f est lisse d'après le début de la section"

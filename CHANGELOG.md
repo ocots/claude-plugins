@@ -4,6 +4,15 @@ Une section par version, la plus récente d'abord. La section « Unreleased » r
 
 ---
 
+## Unreleased
+
+### Ajouté
+
+- **`audits`** : `/audits:next`, `/audits:board` et `/audits:fix`, avec le registre des audits de chaque dépôt et un premier protocole, `proofs`.
+- `bin/trial` essaie un protocole sur un texte où des erreurs ont été glissées, et compte ce qu'il trouve.
+
+---
+
 ## v0.2.0 — 2026-12-30
 
 ### Changé

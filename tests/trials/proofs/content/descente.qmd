@@ -1,0 +1,116 @@
+# Points fixes et descente {#chap:descente}
+
+Ce chapitre réunit deux façons d'approcher une solution pas à pas : itérer une contraction, et suivre l'opposé du gradient. La norme de $\mathbb{R}^n$ est la norme euclidienne.
+
+## Points fixes {#sec:point-fixe}
+
+Une application qui rapproche les points ne laisse à ses itérés qu'un endroit où aller.
+
+::: {#def:contraction}
+### Contraction
+Soit $F \subset \mathbb{R}^n$. Une application $T \colon F \to F$ est une contraction s'il existe $\lambda \in [0, 1[$ tel que $\|T(x) - T(y)\| \le \lambda \|x - y\|$ pour tous $x, y \in F$.
+:::
+
+Cette constante uniforme suffit à obtenir l'existence et l'unicité.
+
+::: {#thm:point-fixe}
+### Point fixe d'une contraction
+Soient $F$ une partie non vide de $\mathbb{R}^n$ et $T \colon F \to F$ une contraction. Alors $T$ a un unique point fixe $\bar{x} \in F$, et toute suite $x_{k+1} = T(x_k)$, avec $x_0 \in F$, converge vers $\bar{x}$.
+:::
+
+::: {proof-of="thm:point-fixe"}
+Soit $x_0 \in F$. Par récurrence, $\|x_{k+1} - x_k\| \le \lambda^k \|x_1 - x_0\|$. Pour $m > k$,
+$$
+\|x_m - x_k\| \le \sum_{j=k}^{m-1} \lambda^j \|x_1 - x_0\| \le \frac{\lambda^k}{1 - \lambda} \|x_1 - x_0\|,
+$$
+donc la suite est de Cauchy et converge vers un point $\bar{x}$. Comme $T$ est continue, $\bar{x} = \lim x_{k+1} = \lim T(x_k) = T(\bar{x})$. Si $\bar{y}$ est un autre point fixe, $\|\bar{x} - \bar{y}\| \le \lambda \|\bar{x} - \bar{y}\|$, d'où $\bar{x} = \bar{y}$.
+:::
+
+La preuve donne aussi une estimation de l'erreur, que l'on peut calculer après une seule itération.
+
+::: {#prop:erreur}
+### Estimation de l'erreur
+Avec les notations du @thm:point-fixe, $\|x_k - \bar{x}\| \le \dfrac{\lambda^k}{1 - \lambda} \|x_1 - x_0\|$ pour tout $k \ge 0$.
+:::
+
+::: {proof-of="prop:erreur"}
+On fait tendre $m$ vers l'infini dans la majoration de $\|x_m - x_k\|$.
+:::
+
+::: {#exa:cosinus}
+### Le cosinus
+L'application $T(x) = \cos x$ envoie $[0, 1]$ dans $[\cos 1, 1] \subset [0, 1]$, et $|T'(x)| = \sin x \le \sin 1 < 1$ sur cet intervalle : c'est une contraction. Ses itérés convergent vers l'unique solution de $\cos x = x$ dans $[0, 1]$.
+:::
+
+En dimension un, la dérivée permet donc de reconnaître une contraction.
+
+::: {#prop:derivee}
+### Contraction et dérivée
+Soient $I$ un intervalle fermé de $\mathbb{R}$ et $T \colon I \to I$ une application de classe $C^1$ telle que $|T'(x)| < 1$ pour tout $x \in I$. Alors $T$ est une contraction.
+:::
+
+::: {proof-of="prop:derivee"}
+Soient $x, y \in I$. D'après le théorème des accroissements finis, il existe $c$ entre $x$ et $y$ tel que $T(x) - T(y) = T'(c) (x - y)$. Comme $|T'(c)| < 1$, $T$ est une contraction.
+:::
+
+## Descente de gradient {#sec:gradient}
+
+Dans toute cette section, $f \colon \mathbb{R}^n \to \mathbb{R}$ est de classe $C^1$, et son gradient est lipschitzien de constante $L > 0$.
+
+::: {#prop:descente}
+### Décroissance
+Soient $x \in \mathbb{R}^n$ et $s > 0$. Alors
+$$
+f\big(x - s \nabla f(x)\big) \le f(x) - s \Big(1 - \frac{L s}{2}\Big) \|\nabla f(x)\|^2.
+$$
+:::
+
+::: {proof-of="prop:descente"}
+Posons $y = x - s \nabla f(x)$. On a
+$$
+f(y) - f(x) - \nabla f(x) \cdot (y - x) = \int_0^1 \big(\nabla f(x + t (y - x)) - \nabla f(x)\big) \cdot (y - x) \, dt.
+$$
+Comme $\|\nabla f(x + t(y - x)) - \nabla f(x)\| \le L \|y - x\|$ pour tout $t \in [0, 1]$, l'inégalité de Cauchy-Schwarz donne, en intégrant,
+$$
+f(y) - f(x) - \nabla f(x) \cdot (y - x) \le \frac{L}{2} \|y - x\|^2.
+$$
+On remplace $y - x$ par $- s \nabla f(x)$.
+:::
+
+Le coût décroît donc strictement pour tout pas $0 < s < 2/L$, tant que le gradient n'est pas nul.
+
+::: {#exa:quadratique}
+### Une fonction quadratique
+Soit $f(x) = \frac{1}{2} (x_1^2 + 4 x_2^2)$. Son gradient, $(x_1, 4 x_2)$, est lipschitzien de constante $L = 4$. Partant de $(1, 1)$ avec le pas $s = 1/4$, la première itération donne $(3/4, 0)$, et le coût passe de $5/2$ à $9/16$.
+:::
+
+Quand la descente s'arrête, le gradient est nul. Pour une fonction convexe, on a alors gagné.
+
+::: {#prop:convexe}
+### Cas convexe
+Si $f$ est convexe et $\nabla f(\bar{x}) = 0$, alors $\bar{x}$ est un minimum global de $f$.
+:::
+
+::: {proof-of="prop:convexe"}
+Soit $y \in \mathbb{R}^n$. Pour $t \in \, ]0, 1]$, la convexité donne $f(\bar{x} + t (y - \bar{x})) - f(\bar{x}) \le t \, (f(y) - f(\bar{x}))$. On divise par $t$ et on fait tendre $t$ vers $0$ : $0 = \nabla f(\bar{x}) \cdot (y - \bar{x}) \le f(y) - f(\bar{x})$.
+:::
+
+Sans convexité, il faut regarder les dérivées secondes : en un minimum local d'une fonction de classe $C^2$, la matrice hessienne est définie positive. Dans le cas convexe, la vitesse est connue. Nous admettons le résultat suivant [@nesterov2004, théorème 2.1.14].
+
+::: {#thm:vitesse}
+### Vitesse de convergence
+Supposons $f$ convexe, et soit $\bar{x}$ un minimum de $f$. La descente à pas constant $s = 1/L$ vérifie $f(x_k) - f(\bar{x}) \le \dfrac{2 L \|x_0 - \bar{x}\|^2}{k + 4}$ pour tout $k \ge 0$.
+:::
+
+## Équation adjointe {#sec:adjointe}
+
+Pour calculer un gradient à travers une équation différentielle, on transporte un vecteur à rebours. Soient $A \colon [0, 1] \to \mathbb{R}^{n \times n}$ une application continue et $x$ une solution de $\dot{x}(t) = A(t) x(t)$.
+
+::: {#prop:adjointe}
+### Produit constant
+Si $p \colon [0, 1] \to \mathbb{R}^n$ est une solution de $\dot{p}(t) = - A(t) p(t)$, alors $t \mapsto p(t) \cdot x(t)$ est constante.
+:::
+
+::: {proof-of="prop:adjointe"}
+On dérive : $\frac{d}{dt} \big(p(t) \cdot x(t)\big) = - A(t) p(t) \cdot x(t) + p(t) \cdot A(t) x(t) = 0$.
+:::

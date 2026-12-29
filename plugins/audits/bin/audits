@@ -1,0 +1,425 @@
+#!/usr/bin/env python3
+"""Le registre des audits d'un dépôt : ce qui est fait, ce qui vient ensuite.
+
+  audits board                       le tableau : chaque audit, son état, ses points ouverts
+  audits next                        le prochain audit à faire
+  audits start PROTOCOLE [UNITÉ]     écrit la fiche d'un nouvel audit et dit quoi lire
+  audits check [FICHE...]            vérifie les fiches (toutes par défaut)
+  audits set FICHE N ÉTAT            change l'état d'un point : open, fixed, rejected, deferred
+  audits seal FICHE                  après les corrections : le texte corrigé a été revérifié
+  audits init                        écrit audits.toml, avec tous les protocoles
+
+`board` et `next` lisent la branche principale (origin/main, sinon l'état de HEAD), ou le
+dossier de travail avec --worktree. `--json` : une sortie pour un programme.
+
+L'ordre : jamais fait, puis texte modifié depuis, puis protocole changé, puis le plus ancien.
+Rien n'est tenu à la main : l'état se calcule des fiches de .agents/audits/ et des sources.
+"""
+
+import argparse
+import datetime
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
+
+RECORDS = ".agents/audits"
+SETTINGS = "audits.toml"
+STRUCTURE = "content/structure.toml"
+LEVELS = ("blocking", "important", "minor")
+STATES = ("open", "fixed", "rejected", "deferred")
+RANKS = ("never", "text", "protocol", "done")
+WORDS = {
+    "never": "jamais fait",
+    "text": "texte modifié",
+    "protocol": "protocole changé",
+    "done": "à jour",
+    "running": "en cours",
+}
+
+
+class Refused(Exception):
+    """Une erreur à dire à l'utilisateur, sans trace Python."""
+
+
+# --- lire le dépôt ---------------------------------------------------------------------
+
+
+def git(root, *args, ok=(0,)):
+    run = subprocess.run(["git", "-C", str(root), *args], capture_output=True)
+    if run.returncode not in ok:
+        raise Refused(f"git {' '.join(args)} : {run.stderr.decode().strip()}")
+    return run.stdout.decode("utf-8") if run.returncode == 0 else None
+
+
+class Tree:
+    """Les fichiers du dépôt, dans une révision, ou dans le dossier de travail (ref=None)."""
+
+    def __init__(self, root, ref=None):
+        self.root, self.ref = root, ref
+
+    def read(self, path):
+        if self.ref:
+            return git(self.root, "show", f"{self.ref}:{path}", ok=(0, 128))
+        file = self.root / path
+        return file.read_text("utf-8") if file.is_file() else None
+
+    def list(self, folder):
+        if self.ref:
+            out = git(self.root, "ls-tree", "--name-only", self.ref, folder + "/")
+            return sorted(out.splitlines())
+        return sorted(f"{folder}/{p.name}" for p in (self.root / folder).glob("*"))
+
+    def toml(self, path):
+        text = self.read(path)
+        if text is None:
+            return None
+        try:
+            return tomllib.loads(text)
+        except tomllib.TOMLDecodeError as error:
+            raise Refused(f"{path} : {error}")
+
+
+def front(text, name):
+    """L'en-tête TOML (entre deux lignes +++) et le corps d'un fichier."""
+    match = re.match(r"\+\+\+\n(.*?)\n\+\+\+\n(.*)", text, re.DOTALL)
+    if not match:
+        raise Refused(f"{name} : pas d'en-tête entre deux lignes +++")
+    try:
+        return tomllib.loads(match[1]), match[2]
+    except tomllib.TOMLDecodeError as error:
+        raise Refused(f"{name} : {error}")
+
+
+# --- ce qu'il y a à auditer ------------------------------------------------------------
+
+
+def protocols():
+    """Les protocoles du plugin, par nom."""
+    folder = Path(__file__).resolve().parent.parent / "protocols"
+    found = {}
+    for file in sorted(folder.glob("*.md")):
+        found[file.stem] = front(file.read_text("utf-8"), file.name)[0] | {"path": str(file)}
+    return found
+
+
+def units(tree, settings):
+    """Les unités du document : ses chapitres et ses examens, d'après structure.toml, puis
+    celles qu'audits.toml ajoute. Les brouillons n'en sont pas."""
+    found = []
+
+    def walk(table):
+        for kind, entries in table.items():
+            if not (isinstance(entries, list) and all(isinstance(e, dict) for e in entries)):
+                continue
+            for entry in entries:
+                if kind != "part" and "file" in entry and "id" in entry:
+                    if entry.get("status", "published") != "draft":
+                        found.append({
+                            "id": entry["id"],
+                            "kind": kind,
+                            "text": [f"content/{entry['file']}"],
+                            "slides": [f"content/{entry['slides']}"] if "slides" in entry else [],
+                        })
+                walk(entry)
+
+    walk(tree.toml(STRUCTURE) or {})
+    for unit in settings.get("unit", []):
+        found.append({
+            "id": unit["id"],
+            "kind": unit.get("kind", "section"),
+            "text": unit["files"],
+            "slides": unit.get("slides", []),
+        })
+    skipped = set(settings.get("exclude", []))
+    return [u for u in found if u["id"] not in skipped]
+
+
+def tasks(tree):
+    """Les audits du dépôt, dans l'ordre de priorité : (protocole, unité, fichiers)."""
+    settings = tree.toml(SETTINGS)
+    if settings is None:
+        raise Refused(f"pas de fichier {SETTINGS} : audits init")
+    known, everything = protocols(), units(tree, settings)
+    if not everything:
+        raise Refused(f"rien à auditer : ni chapitre publié dans {STRUCTURE}, ni [[unit]] dans {SETTINGS}")
+    result = []
+    for name in settings.get("audits", []):
+        if name not in known:
+            raise Refused(f"{SETTINGS} : protocole « {name} » inconnu ({', '.join(known)})")
+        protocol = known[name]
+        kinds, reads = protocol["units"], protocol["reads"]
+        chosen = [u for u in everything if u["kind"] in kinds and all(u[r] for r in reads)]
+        if protocol["scope"] == "document":
+            chosen = [{"id": "document", **{r: [f for u in chosen for f in u[r]] for r in reads}}] if chosen else []
+        for unit in chosen:
+            files = [f for r in reads for f in unit[r]]
+            files += [f for f in protocol.get("also", []) if tree.read(f) is not None]
+            result.append({"audit": name, "unit": unit["id"], "files": files, "protocol": protocol["version"]})
+    return result
+
+
+def fingerprint(tree, files):
+    """L'empreinte des fichiers. Changer les coupures de ligne n'y change rien."""
+    digest = hashlib.sha256()
+    for path in files:
+        text = tree.read(path)
+        if text is None:
+            raise Refused(f"{path} n'existe pas")
+        digest.update(f"{path}\0{' '.join(text.split())}\0".encode())
+    return digest.hexdigest()[:16]
+
+
+# --- le registre -----------------------------------------------------------------------
+
+
+def records(tree):
+    """Les fiches, de la plus ancienne à la plus récente."""
+    found = []
+    for path in tree.list(RECORDS):
+        if path.endswith(".md"):
+            head, body = front(tree.read(path), path)
+            found.append({"path": path, "body": body, **head})
+    return sorted(found, key=lambda r: (str(r.get("date")), len(r["path"]), r["path"]))
+
+
+def running(tree):
+    """Les audits en cours : une fiche sur une branche audit/*, pas encore dans la principale."""
+    here = set(tree.list(RECORDS))
+    refs = git(tree.root, "for-each-ref", "--format=%(refname)", "refs/heads/audit", "refs/remotes/*/audit")
+    found = {}
+    for ref in refs.splitlines():
+        branch = Tree(tree.root, ref)
+        for path in branch.list(RECORDS):
+            if path.endswith(".md") and path not in here:
+                head, _ = front(branch.read(path), path)
+                found[(head["audit"], head["unit"])] = re.sub(r"^refs/(heads|remotes/[^/]+)/", "", ref)
+    return found
+
+
+def state(tree):
+    """Chaque audit avec son état, le prochain en tête."""
+    last = {(r["audit"], r["unit"]): r for r in records(tree)}
+    ongoing = running(tree)
+    board = []
+    for order, task in enumerate(tasks(tree)):
+        key = (task["audit"], task["unit"])
+        record = last.get(key)
+        line = {**task, "state": "never", "date": None, "record": None, "open": 0, "order": order}
+        if record:
+            line["date"], line["record"] = str(record["date"]), record["path"]
+            line["open"] = sum(f["state"] == "open" for f in record.get("finding", []))
+            seen = (record["fingerprint"], record.get("fingerprint-after"))
+            if fingerprint(tree, task["files"]) not in seen:
+                line["state"] = "text"
+            elif record["protocol"] != task["protocol"]:
+                line["state"] = "protocol"
+            else:
+                line["state"] = "done"
+        line["branch"] = ongoing.get(key)
+        board.append(line)
+    board.sort(key=lambda l: (RANKS.index(l["state"]), l["date"] or "", l["order"]))
+    return board
+
+
+def problems(path, text):
+    """Ce qui ne va pas dans une fiche."""
+    head, body = front(text, path)
+    found = []
+    for key in ("audit", "unit", "date", "commit", "protocol", "model", "fingerprint", "checked"):
+        if head.get(key) in (None, ""):
+            found.append(f"{key} manque")
+    if head.get("checked") == 0:
+        found.append("checked vaut 0 : rien n'a été examiné, ou la fiche n'est pas finie")
+    ids = []
+    for finding in head.get("finding", []):
+        name = f"point {finding.get('id')}"
+        ids.append(finding.get("id"))
+        if finding.get("level") not in LEVELS:
+            found.append(f"{name} : level est {', '.join(LEVELS)}")
+        if finding.get("state") not in STATES:
+            found.append(f"{name} : state est {', '.join(STATES)}")
+        for key in ("where", "title"):
+            if not finding.get(key):
+                found.append(f"{name} : {key} manque")
+    if ids != list(range(1, len(ids) + 1)):
+        found.append(f"les points se numérotent 1, 2, 3… : {ids}")
+    titles = [int(n) for n in re.findall(r"^### (\d+)\. ", body, re.MULTILINE)]
+    if titles != ids:
+        found.append(f"l'en-tête a les points {ids}, le texte (### 1. …) {titles}")
+    if "À COMPLÉTER" in text:
+        found.append("il reste « À COMPLÉTER »")
+    return found
+
+
+# --- les commandes ---------------------------------------------------------------------
+
+
+def show(line):
+    word = WORDS["running"] + f" ({line['branch']})" if line["branch"] else WORDS[line["state"]]
+    return [line["audit"], line["unit"], word, line["date"] or "—", str(line["open"] or "—")]
+
+
+def cmd_board(tree, args):
+    board = state(tree)
+    if args.json:
+        return print(json.dumps(board, ensure_ascii=False, indent=2))
+    rows = [["audit", "unité", "état", "dernier", "ouverts"]] + [show(l) for l in board]
+    widths = [max(len(r[i]) for r in rows) for i in range(5)]
+    for row in rows:
+        print("  ".join(c.ljust(w) for c, w in zip(row, widths)).rstrip())
+    todo = sum(l["state"] != "done" and not l["branch"] for l in board)
+    points = sum(l["open"] for l in board)
+    print(f"\n{todo} à faire sur {len(board)}, {points} point(s) ouvert(s)")
+
+
+def cmd_next(tree, args):
+    free = [l for l in state(tree) if not l["branch"]]
+    if not free:
+        raise Refused("tous les audits sont en cours")
+    if args.json:
+        return print(json.dumps(free[0], ensure_ascii=False, indent=2))
+    print(f"{free[0]['audit']} {free[0]['unit']} : {WORDS[free[0]['state']]}")
+
+
+def cmd_start(tree, args):
+    todo = [t for t in tasks(tree) if t["audit"] == args.protocol]
+    if not todo:
+        raise Refused(f"« {args.protocol} » n'est pas dans {SETTINGS}, ou ne s'applique à rien ici")
+    unit = args.unit or (todo[0]["unit"] if len(todo) == 1 else None)
+    task = next((t for t in todo if t["unit"] == unit), None)
+    if not task:
+        raise Refused(f"quelle unité ? {', '.join(t['unit'] for t in todo)}")
+    slug = re.sub(r"[^a-z0-9]+", "-", unit.split(":")[-1].lower()).strip("-")
+    base = f"{args.date}-{args.protocol}-{slug}"
+    folder = tree.root / RECORDS
+    folder.mkdir(parents=True, exist_ok=True)
+    file, number = folder / f"{base}.md", 2
+    while file.exists():
+        file, number = folder / f"{base}-{number}.md", number + 1
+    commit = git(tree.root, "rev-parse", "--short", "HEAD").strip()
+    file.write_text(
+        f'+++\naudit = "{args.protocol}"\nunit = "{unit}"\ndate = {args.date}\n'
+        f'commit = "{commit}"\nprotocol = {task["protocol"]}\nmodel = ""\n'
+        f'fingerprint = "{fingerprint(tree, task["files"])}"\nchecked = 0\n+++\n\n'
+        f"# {args.protocol} — {unit}\n\nÀ COMPLÉTER\n",
+        "utf-8",
+    )
+    root = Path(__file__).resolve().parent.parent
+    print(json.dumps({
+        "record": str(file),
+        "branch": f"audit/{args.protocol}-{slug}",
+        "protocol": protocols()[args.protocol]["path"],
+        "report": str(root / "report.md"),
+        "files": [str(tree.root / f) for f in task["files"]],
+    }, ensure_ascii=False, indent=2))
+
+
+def cmd_check(tree, args):
+    paths = args.records or [p for p in tree.list(RECORDS) if p.endswith(".md")]
+    bad = 0
+    for path in paths:
+        text = (Path(path) if args.records else tree.root / path).read_text("utf-8")
+        for problem in problems(path, text):
+            print(f"{path} : {problem}", file=sys.stderr)
+            bad += 1
+    if bad:
+        return 1
+    print(f"{len(paths)} fiche(s) : tout va bien")
+
+
+def cmd_set(tree, args):
+    file = Path(args.record)
+    text = file.read_text("utf-8")
+    head, _ = front(text, args.record)
+    if args.id not in [f.get("id") for f in head.get("finding", [])]:
+        raise Refused(f"{args.record} : pas de point {args.id}")
+    pattern = rf'(\[\[finding\]\]\s*\nid = {args.id}\n(?:(?!\[\[|\+\+\+).*\n)*?state = ")[a-z]+(")'
+    new, count = re.subn(pattern, rf"\g<1>{args.state}\g<2>", text)
+    if count != 1:
+        raise Refused(f"{args.record} : le point {args.id} n'a pas la forme attendue (id d'abord, puis state)")
+    file.write_text(new, "utf-8")
+    print(f"point {args.id} : {args.state}")
+
+
+def cmd_seal(tree, args):
+    file = Path(args.record)
+    text = file.read_text("utf-8")
+    head, _ = front(text, args.record)
+    left = [f["id"] for f in head.get("finding", []) if f["state"] == "open"]
+    if left:
+        raise Refused(f"{args.record} : points encore ouverts : {left}")
+    task = next((t for t in tasks(tree) if (t["audit"], t["unit"]) == (head["audit"], head["unit"])), None)
+    if not task:
+        raise Refused(f"{head['audit']} {head['unit']} n'est plus dans les audits du dépôt")
+    line = f'fingerprint-after = "{fingerprint(tree, task["files"])}"\n'
+    text = re.sub(r'^fingerprint-after = .*\n', "", text, flags=re.MULTILINE)
+    text = re.sub(r'^(fingerprint = .*\n)', lambda m: m[1] + line, text, count=1, flags=re.MULTILINE)
+    file.write_text(text, "utf-8")
+    print("scellé : l'audit vaut pour le texte corrigé")
+
+
+def cmd_init(tree, args):
+    file = tree.root / SETTINGS
+    if file.exists():
+        raise Refused(f"{SETTINGS} existe déjà")
+    names = sorted(protocols().items(), key=lambda p: p[1]["order"])
+    width = max(len(n) for n, _ in names) + 3
+    listed = "".join(f'  {json.dumps(n) + ",":<{width}} # {p["summary"]}\n' for n, p in names)
+    file.write_text(
+        "# Les audits de ce dépôt, par priorité (plugin audits, github.com/ocots/claude-plugins).\n"
+        "# Retirer une ligne : cet audit ne se fait pas ici.\n"
+        f"audits = [\n{listed}]\n\n"
+        "# Les unités à laisser de côté, par leur identifiant dans content/structure.toml.\n"
+        "exclude = []\n",
+        "utf-8",
+    )
+    print(f"{SETTINGS} écrit : à relire")
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        prog="audits", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--json", action="store_true")
+    common.add_argument("--worktree", action="store_true", help="lire le dossier de travail")
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("board", parents=[common])
+    sub.add_parser("next", parents=[common])
+    start = sub.add_parser("start")
+    start.add_argument("protocol")
+    start.add_argument("unit", nargs="?")
+    start.add_argument("--date", type=datetime.date.fromisoformat, default=datetime.date.today())
+    sub.add_parser("check").add_argument("records", nargs="*")
+    put = sub.add_parser("set")
+    put.add_argument("record")
+    put.add_argument("id", type=int)
+    put.add_argument("state", choices=STATES)
+    sub.add_parser("seal").add_argument("record")
+    sub.add_parser("init")
+    args = parser.parse_args(argv)
+    try:
+        root = Path(git(Path.cwd(), "rev-parse", "--show-toplevel").strip())
+        ref = None
+        if args.command in ("board", "next") and not args.worktree:
+            main_ref = git(root, "rev-parse", "-q", "--verify", "refs/remotes/origin/main", ok=(0, 1))
+            ref = "origin/main" if main_ref else "HEAD"
+        return globals()[f"cmd_{args.command}"](Tree(root, ref), args) or 0
+    except Refused as error:
+        print(f"audits : {error}", file=sys.stderr)
+        return 2
+    except FileNotFoundError as error:
+        print(f"audits : {error.filename} n'existe pas", file=sys.stderr)
+        return 2
+    except BrokenPipeError:
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

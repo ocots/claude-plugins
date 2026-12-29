@@ -7,6 +7,11 @@
       "name": "work",
       "source": "./plugins/work",
       "description": "Couper une séance de travail sans rien perdre, et la reprendre dans une séance neuve"
+    },
+    {
+      "name": "audits",
+      "source": "./plugins/audits",
+      "description": "Auditer un cours ou un travail de recherche, un audit à la fois, avec un registre de ce qui a été fait"
     }
   ]
 }
