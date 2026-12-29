@@ -1,0 +1,55 @@
+---
+name: next
+description: Mène le prochain audit d'un cours ou d'un article (preuves, exercices, notations, renvois, bibliographie, rédaction, transparents), choisi dans le registre, et ouvre une PR en brouillon avec le rapport. À utiliser quand l'auteur dit « fais le prochain audit », « audite les preuves du chapitre 5 » ou tape /audits:next.
+argument-hint: "[protocole] [unité]"
+---
+
+# Mener un audit
+
+L'auteur a demandé : $ARGUMENTS
+
+Le script du registre est `"${CLAUDE_PLUGIN_ROOT}/bin/audits"`, noté `audits` plus bas. Un seul audit par demande, sauf si l'auteur en veut plusieurs. Le texte du document n'est pas modifié.
+
+## 1. Choisir
+
+`git fetch`, puis :
+
+- **l'auteur n'a rien précisé** : `audits next --json`. Prendre ce qu'il donne, sans le discuter ;
+- **il a nommé un audit ou un chapitre** : trouver le protocole et l'unité dans `audits board --json` ;
+- **pas d'`audits.toml`** : voir « La première fois ».
+
+Dire en une ligne quel audit commence, et pourquoi lui.
+
+## 2. Préparer
+
+1. Lire les instructions du dépôt (`AGENTS.md`).
+2. Créer une worktree neuve depuis la branche principale à jour, là où le dépôt range les siennes, sur la branche `audit/<protocole>-<unité>`. Récupérer les sous-modules dont les instructions ou les vérifications du dépôt ont besoin.
+3. Dans cette worktree, `audits start <protocole> <unité>` écrit la fiche et donne le protocole, le guide du rapport et les fichiers à lire.
+
+## 3. Auditer
+
+Lancer l'agent `audits:auditor`, avec seulement les chemins donnés par `start` : le protocole, le guide, les fichiers, la racine de la worktree. Ne lui dire ni ce qu'on s'attend à trouver, ni ce que l'on sait du document : il doit juger par lui-même.
+
+Un audit incomplet (des objets du texte absents du tableau) se complète avant de continuer : renvoyer l'auditeur sur ce qui manque.
+
+## 4. Contredire
+
+Lancer l'agent `audits:challenger` sur tous les points `blocking` et `important`, avec les fichiers. S'il n'y en a aucun, passer cette étape.
+
+- **confirmé** : le point reste, au niveau corrigé s'il y a lieu ;
+- **réfuté** : il va dans « Points écartés », avec la raison ;
+- **indécis** : trancher en refaisant la vérification ; sinon, le mettre dans « Non vérifié ».
+
+## 5. Écrire la fiche
+
+Selon le guide du rapport. Puis `audits check <fiche>`, jusqu'à ce que tout aille bien.
+
+## 6. Rendre
+
+1. Lancer les vérifications que le dépôt demande avant un commit, puis committer la fiche seule : `docs(audit): <protocole>, <unité>`. Si un garde-fou refuse le commit, en chercher la cause, ne pas le contourner.
+2. Pousser et ouvrir une **PR en brouillon**, sans la fusionner. Son texte : « En bref », la liste des points avec leur niveau, et ce qui n'a pas été vérifié. Sans dépôt distant, s'arrêter au commit et le dire.
+3. Répondre à l'auteur en quelques lignes, dans sa langue (à défaut, celle du dépôt) : combien de points et de quel niveau, le plus important en une phrase, le lien. Puis proposer `/audits:fix`.
+
+## La première fois
+
+Dans la worktree de l'audit, `audits init` écrit `audits.toml`. Retirer les protocoles qui n'ont pas d'objet ici et exclure les pages qui ne sont pas du contenu, puis reprendre avec `audits next --worktree`. Le fichier part dans la même PR, dans un commit à part ; dire à l'auteur ce qui a été retiré.
