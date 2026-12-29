@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Essaie un protocole d'audit sur un texte où des erreurs ont été glissées, et compte ce
+qu'il trouve. Lance Claude pour de vrai : quelques minutes, donc à la main, pas dans la CI.
+
+Usage : python3 bin/trial PROTOCOLE [--keep DOSSIER]
+
+Le texte et la réponse sont dans tests/trials/PROTOCOLE/ ; seul le texte est copié dans le
+dépôt temporaire où l'audit a lieu.
+"""
+
+import argparse
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import tomllib
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent.parent
+
+
+def score(expected, findings):
+    """(trouvées, manquées, fausses alertes, autres) d'après l'étiquette de chaque point."""
+    def label(finding):
+        match = re.search(r"[a-z]+:[a-z0-9-]+", finding["where"])
+        return match[0] if match else finding["where"]
+
+    planted, sound = expected["planted"], expected["sound"]
+    seen = {label(f) for f in findings}
+    alarms = [f for f in findings if label(f) in sound and f["level"] != "minor"]
+    others = [f for f in findings if label(f) not in planted and label(f) not in sound]
+    return sorted(seen & planted.keys()), sorted(planted.keys() - seen), alarms, others
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("protocol")
+    parser.add_argument("--keep", type=Path, help="garder le dépôt temporaire ici")
+    args = parser.parse_args()
+    trial = HERE / "tests/trials" / args.protocol
+    repo = args.keep or Path(tempfile.mkdtemp(prefix="trial-"))
+    repo.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(trial / "content", repo / "content")
+    (repo / "AGENTS.md").write_text(
+        "# Instructions\n\nLangue de ce dépôt : français. Un cours de licence, pour des étudiants.\n"
+        "Les worktrees vont dans `worktrees/`.\n", "utf-8")
+    (repo / ".gitignore").write_text("worktrees/\n", "utf-8")
+    (repo / "audits.toml").write_text(f'audits = ["{args.protocol}"]\n', "utf-8")
+    for command in (["init", "-q", "-b", "main"], ["add", "-A"], ["commit", "-qm", "docs: départ"]):
+        subprocess.run(["git", "-C", repo, *command], check=True)
+    run = subprocess.run(
+        ["claude", "-p", "/audits:next", "--plugin-dir", HERE / "plugins/audits",
+         "--permission-mode", "acceptEdits", "--allowedTools", "Bash"],
+        cwd=repo, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    print(run.stdout.strip(), "\n")
+
+    branch = subprocess.run(
+        ["git", "-C", repo, "for-each-ref", "--format=%(refname)", "refs/heads/audit"],
+        capture_output=True, text=True).stdout.split()
+    if not branch:
+        sys.exit("aucune branche audit/* : l'audit n'est pas allé au bout\n" + run.stderr[-2000:])
+    show = lambda path: subprocess.run(
+        ["git", "-C", repo, "show", f"{branch[0]}:{path}"], capture_output=True, text=True).stdout
+    name = next((l for l in show(".agents/audits/").splitlines() if l.endswith(".md")), None)
+    if not name:
+        sys.exit("aucune fiche committée")
+    record = tomllib.loads(show(f".agents/audits/{name}").split("+++\n")[1])
+    expected = tomllib.loads((trial / "expected.toml").read_text("utf-8"))
+    found, missed, alarms, others = score(expected, record.get("finding", []))
+    changed = subprocess.run(["git", "-C", repo, "diff", "--name-only", "main", branch[0]],
+                             capture_output=True, text=True).stdout.split()
+    touched = [f for f in changed if not f.startswith(".agents/audits/")]
+    print(f"trouvées : {len(found)}/{len(expected['planted'])}   manquées : {', '.join(missed) or 'aucune'}")
+    print(f"fausses alertes : {'; '.join(f['where'] + ' ' + f['title'] for f in alarms) or 'aucune'}")
+    print(f"à regarder : {'; '.join(f['where'] + ' ' + f['title'] for f in others) or 'rien'}")
+    print(f"fichiers touchés hors de la fiche : {', '.join(touched) or 'aucun'}")
+    print(f"dépôt : {repo}")
+    return 1 if missed or alarms or touched else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
