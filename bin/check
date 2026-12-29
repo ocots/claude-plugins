@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+"""Vérifie le catalogue : plugins déclarés, noms des skills, versions.
+
+Usage : python3 bin/check [dossier]
+Sort 1 s'il y a une erreur. `claude plugin validate` vérifie le format des fichiers ;
+ici, ce qu'il ne sait pas : que les fichiers s'accordent entre eux.
+"""
+
+import json
+import re
+import sys
+from pathlib import Path
+
+
+def frontmatter(text):
+    """Les champs simples (clé: valeur) de l'en-tête d'un SKILL.md."""
+    match = re.match(r"---\n(.*?)\n---\n", text, re.DOTALL)
+    if not match:
+        return {}
+    pairs = (line.split(":", 1) for line in match[1].splitlines() if ":" in line)
+    return {key.strip(): value.strip() for key, value in pairs}
+
+
+def check(root):
+    """La liste des erreurs, vide si tout va bien."""
+    errors = []
+    catalogue = json.loads((root / ".claude-plugin/marketplace.json").read_text("utf-8"))
+    declared = {p["name"]: p["source"] for p in catalogue["plugins"]}
+    folders = {p.name for p in (root / "plugins").iterdir() if p.is_dir()}
+
+    for name in sorted(folders - declared.keys()):
+        errors.append(f"plugins/{name} : absent de marketplace.json")
+    for name in sorted(declared.keys() - folders):
+        errors.append(f"marketplace.json : « {name} » n'a pas de dossier dans plugins/")
+
+    changelog = (root / "CHANGELOG.md").read_text("utf-8")
+    release = re.search(r"^## v(\d+\.\d+\.\d+) ", changelog, re.MULTILINE)
+    versions = {}
+
+    for name in sorted(folders & declared.keys()):
+        folder = root / "plugins" / name
+        if declared[name] != f"./plugins/{name}":
+            errors.append(f"marketplace.json : la source de « {name} » est {declared[name]}")
+        manifest = json.loads((folder / ".claude-plugin/plugin.json").read_text("utf-8"))
+        if manifest.get("name") != name:
+            errors.append(f"plugins/{name} : plugin.json le nomme « {manifest.get('name')} »")
+        versions[name] = manifest.get("version")
+        if release and versions[name] != release[1]:
+            errors.append(
+                f"plugins/{name} : version {versions[name]}, mais v{release[1]} dans CHANGELOG.md"
+            )
+
+        skills = sorted((folder / "skills").glob("*/SKILL.md"))
+        if not skills:
+            errors.append(f"plugins/{name} : aucun skill")
+        for skill in skills:
+            place = skill.parent.relative_to(root)
+            fields = frontmatter(skill.read_text("utf-8"))
+            if fields.get("name") != skill.parent.name:
+                errors.append(f"{place} : SKILL.md le nomme « {fields.get('name')} »")
+            if not fields.get("description"):
+                errors.append(f"{place} : pas de description")
+
+    if len(set(versions.values())) > 1:
+        errors.append(f"les plugins n'ont pas la même version : {versions}")
+    return errors
+
+
+def main():
+    root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent
+    errors = check(root)
+    for error in errors:
+        print(error, file=sys.stderr)
+    if not errors:
+        print("catalogue : tout va bien")
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
