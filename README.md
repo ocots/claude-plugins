@@ -9,6 +9,8 @@ Les plugins [Claude Code](https://code.claude.com/docs/en/plugins) de l'auteur, 
 | `audits` | `/audits:next` | mène le prochain audit et ouvre une PR en brouillon avec le rapport |
 | | `/audits:board` | montre ce qui est fait, périmé, en cours |
 | | `/audits:fix` | traite les points d'un audit, un par un, avec l'auteur |
+| `pins` | `/pins:check` | montre les pièces partagées (sous-modules) en retard, et ce que chaque avancée changerait |
+| | `/pins:bump` | avance une pièce, adapte le dépôt, vérifie, ouvre une PR en brouillon |
 
 Les commandes se déclenchent aussi en le disant : « on coupe », « on reprend », « fais le prochain audit ».
 
@@ -18,6 +20,7 @@ Les commandes se déclenchent aussi en le disant : « on coupe », « on reprend
 claude plugin marketplace add ocots/claude-plugins
 claude plugin install work@ocots
 claude plugin install audits@ocots
+claude plugin install pins@ocots
 ```
 
 Mettre à jour, après une nouvelle version :

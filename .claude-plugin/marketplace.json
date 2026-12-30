@@ -12,6 +12,11 @@
       "name": "audits",
       "source": "./plugins/audits",
       "description": "Auditer un cours ou un travail de recherche, un audit à la fois, avec un registre de ce qui a été fait"
+    },
+    {
+      "name": "pins",
+      "source": "./plugins/pins",
+      "description": "Voir les pièces partagées en retard et les avancer, une PR par pièce"
     }
   ]
 }

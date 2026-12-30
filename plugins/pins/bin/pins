@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""Les sous-modules d'un dépôt en retard sur les versions publiées de leur dépôt.
+
+  pins list [--json]          chaque sous-module : version épinglée, dernière version
+  pins notes CHEMIN [VERSION] ce qui change jusqu'à VERSION (la dernière par défaut)
+
+Une version est un tag vX.Y.Z. Rien n'est modifié. Les sous-modules n'ont pas besoin d'être
+récupérés : les tags et les journaux sont lus dans les dépôts d'origine.
+"""
+
+import argparse
+import json
+import re
+import subprocess
+import sys
+import tempfile
+
+TAG = re.compile(r"v(\d+)\.(\d+)\.(\d+)$")
+
+
+class Refused(Exception):
+    """Une erreur à dire à l'utilisateur, sans trace Python."""
+
+
+def git(*args, ok=(0,)):
+    run = subprocess.run(["git", *args], capture_output=True, text=True, encoding="utf-8")
+    if run.returncode not in ok:
+        raise Refused(f"git {' '.join(args)} : {run.stderr.strip()}")
+    return run.stdout if run.returncode == 0 else ""
+
+
+def number(tag):
+    return tuple(int(n) for n in TAG.match(tag).groups())
+
+
+def submodules():
+    """(chemin, adresse, commit épinglé) de chaque sous-module, d'après HEAD."""
+    top = git("rev-parse", "--show-toplevel").strip()
+    if not git("-C", top, "ls-tree", "HEAD", ".gitmodules"):
+        return []
+    lines = git("-C", top, "config", "--blob", "HEAD:.gitmodules", "--get-regexp", r"\.(path|url)$")
+    fields = {}
+    for line in lines.splitlines():
+        key, value = line.split(" ", 1)
+        name, field = key.removeprefix("submodule.").rsplit(".", 1)
+        fields.setdefault(name, {})[field] = value
+    found = []
+    for module in fields.values():
+        entry = git("-C", top, "ls-tree", "HEAD", module["path"]).split()
+        if len(entry) >= 3 and entry[1] == "commit":
+            found.append((module["path"], module["url"], entry[2]))
+    return found
+
+
+def versions(url):
+    """Les versions publiées, de la plus ancienne à la plus récente : [(tag, commit)]."""
+    commits = {}
+    for line in git("ls-remote", "--tags", url).splitlines():
+        commit, ref = line.split("\t")
+        tag = ref.removeprefix("refs/tags/")
+        # un tag annoté a une seconde ligne, ^{}, avec le commit qu'il désigne : elle suit la première
+        if TAG.match(tag.removesuffix("^{}")):
+            commits[tag.removesuffix("^{}")] = commit
+    return sorted(commits.items(), key=lambda v: number(v[0]))
+
+
+def compare(path, url, pinned):
+    """Où en est un sous-module."""
+    published = versions(url)
+    line = {"path": path, "url": url, "pinned": None, "latest": None, "same-major": None, "step": None}
+    if not published:
+        return line | {"state": "sans version"}
+    line["latest"] = published[-1][0]
+    current = next((tag for tag, commit in reversed(published) if commit == pinned), None)
+    if not current:
+        return line | {"pinned": pinned[:7], "state": "pas sur une version"}
+    now, last = number(current), number(line["latest"])
+    line["pinned"] = current
+    line["same-major"] = [tag for tag, _ in published if number(tag)[0] == now[0]][-1]
+    if now == last:
+        return line | {"state": "à jour"}
+    line["step"] = "major" if last[0] > now[0] else "minor" if last[1] > now[1] else "patch"
+    return line | {"state": "en retard"}
+
+
+def cmd_list(args):
+    lines = [compare(*module) for module in submodules()]
+    if args.json:
+        return print(json.dumps(lines, ensure_ascii=False, indent=2))
+    if not lines:
+        return print("aucun sous-module")
+    rows = [["chemin", "épinglé", "dernier", "état"]]
+    for l in lines:
+        state = l["state"]
+        if l["step"]:
+            state += f" ({l['step']}"
+            if l["step"] == "major" and l["same-major"] != l["pinned"]:
+                state += f" ; {l['same-major']} dans la même majeure"
+            state += ")"
+        rows.append([l["path"], l["pinned"] or "—", l["latest"] or "—", state])
+    widths = [max(len(r[i]) for r in rows) for i in range(4)]
+    for row in rows:
+        print("  ".join(c.ljust(w) for c, w in zip(row, widths)).rstrip())
+
+
+def sections(changelog):
+    """Les sections du journal, par version : {"vX.Y.Z": texte}."""
+    found = {}
+    for part in re.split(r"^## ", changelog, flags=re.MULTILINE)[1:]:
+        match = re.match(r"\[?(v?\d+\.\d+\.\d+)\b", part)
+        if match:
+            found["v" + match[1].removeprefix("v")] = "## " + re.sub(r"\n---\s*$", "", part.rstrip()).rstrip()
+    return found
+
+
+def cmd_notes(args):
+    module = next((m for m in submodules() if m[0] == args.path.rstrip("/")), None)
+    if not module:
+        raise Refused(f"{args.path} n'est pas un sous-module")
+    line = compare(*module)
+    if not line["pinned"] or not TAG.match(line["pinned"]):
+        raise Refused(f"{args.path} : {line['state']}, rien à comparer")
+    target = args.version or line["latest"]
+    crossed = [t for t, _ in versions(module[1])]
+    if target not in crossed:
+        raise Refused(f"{args.path} : pas de version {target}")
+    crossed = [t for t in crossed if number(line["pinned"]) < number(t) <= number(target)]
+    if not crossed:
+        return print(f"{args.path} : rien entre {line['pinned']} et {target}")
+    with tempfile.TemporaryDirectory() as folder:
+        git("clone", "-q", "--bare", "--depth", "1", "--branch", target, module[1], folder)
+        changelog = git("-C", folder, "show", "HEAD:CHANGELOG.md", ok=(0, 128))
+    notes = sections(changelog)
+    for tag in reversed(crossed):
+        print(notes.get(tag, f"## {tag}\n\n(pas de section dans CHANGELOG.md)"), end="\n\n")
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        prog="pins", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("list").add_argument("--json", action="store_true")
+    notes = sub.add_parser("notes")
+    notes.add_argument("path")
+    notes.add_argument("version", nargs="?")
+    args = parser.parse_args()
+    try:
+        {"list": cmd_list, "notes": cmd_notes}[args.command](args)
+        return 0
+    except Refused as error:
+        print(f"pins : {error}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
