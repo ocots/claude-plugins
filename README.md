@@ -54,7 +54,13 @@ Un audit regarde **une question** (les preuves, les notations…) sur **une part
 
 Un audit ne corrige rien, et ne remplace pas la relecture de l'auteur : aucun point trouvé ne veut pas dire qu'il n'y a pas d'erreur.
 
-Dans le dépôt audité, `audits.toml` dit quels audits s'y font, par priorité ; le premier `/audits:next` l'écrit. Les chapitres viennent de `content/structure.toml` ([doc-engine](https://github.com/ocots/doc-engine)). Un dépôt fait autrement nomme ses parties :
+Dans le dépôt audité, `audits.toml` dit quels audits s'y font, par priorité ; le premier `/audits:next` l'écrit. Les chapitres viennent de `content/structure.toml` ([doc-engine](https://github.com/ocots/doc-engine)). Le script y trouve aussi, pour les protocoles qui en ont besoin :
+
+- **les activités** de `content/activities.toml` : la page, les modules du dépôt qu'elle charge, et le seul énoncé qu'elle fait travailler ;
+- **les figures et les données d'un chapitre** : légendes, sources, `data/*.csv`, et les scripts de `code/` qui nomment ces fichiers ;
+- **le site** : les textes, les figures, les activités, `render/`, et la version du moteur et des pièces de `render/`.
+
+Un audit est périmé quand l'un de ces morceaux change. `audits units` (le script `plugins/audits/bin/audits`) les montre tous. Un dépôt fait autrement nomme ses parties :
 
 ```toml
 audits = ["proofs", "bibliography"]

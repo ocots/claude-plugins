@@ -3,13 +3,14 @@
 
   audits board                       le tableau : chaque audit, son état, ses points ouverts
   audits next                        le prochain audit à faire
+  audits units                       les unités, et ce que compte leur empreinte
   audits start PROTOCOLE [UNITÉ]     écrit la fiche d'un nouvel audit et dit quoi lire
   audits check [FICHE...]            vérifie les fiches (toutes par défaut)
   audits set FICHE N ÉTAT            change l'état d'un point : open, fixed, rejected, deferred
   audits seal FICHE                  après les corrections : le texte corrigé a été revérifié
   audits init                        écrit audits.toml, avec tous les protocoles
 
-`board` et `next` lisent la branche principale (origin/main, sinon l'état de HEAD), ou le
+`board`, `next` et `units` lisent la branche principale (origin/main, sinon l'état de HEAD), ou le
 dossier de travail avec --worktree. `--json` : une sortie pour un programme.
 
 L'ordre : jamais fait, puis texte modifié depuis, puis protocole changé, puis le plus ancien.
@@ -21,6 +22,7 @@ import datetime
 import hashlib
 import json
 import os
+import posixpath
 import re
 import subprocess
 import sys
@@ -30,6 +32,9 @@ from pathlib import Path
 RECORDS = ".agents/audits"
 SETTINGS = "audits.toml"
 STRUCTURE = "content/structure.toml"
+ACTIVITIES = "content/activities.toml"
+PAGES = "render/activites"
+READS = ("text", "slides", "figures", "data")
 LEVELS = ("blocking", "important", "minor")
 STATES = ("open", "fixed", "rejected", "deferred")
 RANKS = ("never", "text", "protocol", "done")
@@ -53,7 +58,7 @@ def git(root, *args, ok=(0,)):
     run = subprocess.run(["git", "-C", str(root), *args], capture_output=True)
     if run.returncode not in ok:
         raise Refused(f"git {' '.join(args)} : {run.stderr.decode().strip()}")
-    return run.stdout.decode("utf-8") if run.returncode == 0 else None
+    return run.stdout.decode("utf-8", "replace") if run.returncode == 0 else None
 
 
 class Tree:
@@ -61,12 +66,45 @@ class Tree:
 
     def __init__(self, root, ref=None):
         self.root, self.ref = root, ref
+        self.cache = {}
 
     def read(self, path):
+        if path not in self.cache:
+            if self.ref:
+                self.cache[path] = git(self.root, "show", f"{self.ref}:{path}", ok=(0, 128))
+            else:
+                file = self.root / path
+                self.cache[path] = file.read_text("utf-8", "replace") if file.is_file() else None
+        return self.cache[path]
+
+    def files(self, folder):
+        """Tous les fichiers d'un dossier, ses sous-modules compris, sans les dossiers privés."""
         if self.ref:
-            return git(self.root, "show", f"{self.ref}:{path}", ok=(0, 128))
-        file = self.root / path
-        return file.read_text("utf-8") if file.is_file() else None
+            out = git(self.root, "ls-tree", "-r", "-z", "--name-only", self.ref, folder + "/")
+        else:
+            out = git(self.root, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", folder)
+        found, pinned = sorted(set(out.split("\0")) - {""}), self.submodules()
+        return [f for f in found if not {"prive", "private"} & set(f.split("/"))
+                and (self.ref or f in pinned or (self.root / f).exists())]
+
+    def submodules(self):
+        """L'adresse de chaque sous-module, par chemin."""
+        found = {}
+        for block in re.split(r"^\[", self.read(".gitmodules") or "", flags=re.MULTILINE):
+            keys = dict(re.findall(r"^\s*(\w+)\s*=\s*(.*?)\s*$", block, re.MULTILINE))
+            if "path" in keys:
+                found[keys["path"]] = keys.get("url", "")
+        return found
+
+    def commit(self, path):
+        """Le commit d'un sous-module."""
+        if self.ref:
+            out = git(self.root, "ls-tree", self.ref, path)
+        elif (self.root / path / ".git").exists():
+            return git(self.root / path, "rev-parse", "HEAD").strip()
+        else:
+            out = git(self.root, "ls-files", "-s", "--", path)
+        return next(iter(re.findall(r"\b[0-9a-f]{40,64}\b", out)), None)
 
     def list(self, folder):
         if self.ref:
@@ -108,9 +146,9 @@ def protocols():
 
 
 def units(tree, settings):
-    """Les unités du document : ses chapitres et ses examens, d'après structure.toml, puis
-    celles qu'audits.toml ajoute. Les brouillons n'en sont pas."""
-    found = []
+    """Les unités du dépôt : ses chapitres et ses examens, d'après structure.toml, celles
+    qu'audits.toml ajoute, ses activités et son site. Les brouillons n'en sont pas."""
+    found, drafts = [], []
 
     def walk(table):
         for kind, entries in table.items():
@@ -118,16 +156,18 @@ def units(tree, settings):
                 continue
             for entry in entries:
                 if kind != "part" and "file" in entry and "id" in entry:
-                    if entry.get("status", "published") != "draft":
-                        found.append({
-                            "id": entry["id"],
-                            "kind": kind,
-                            "text": [f"content/{entry['file']}"],
-                            "slides": [f"content/{entry['slides']}"] if "slides" in entry else [],
-                        })
+                    draft = entry.get("status", "published") == "draft"
+                    (drafts if draft else found).append({
+                        "id": entry["id"],
+                        "kind": kind,
+                        "text": [f"content/{entry['file']}"],
+                        "slides": [f"content/{entry['slides']}"] if "slides" in entry else [],
+                        "picture": entry.get("picture"),
+                    })
                 walk(entry)
 
     walk(tree.toml(STRUCTURE) or {})
+    chapters = list(found)
     for unit in settings.get("unit", []):
         found.append({
             "id": unit["id"],
@@ -135,8 +175,173 @@ def units(tree, settings):
             "text": unit["files"],
             "slides": unit.get("slides", []),
         })
+    activities = (tree.toml(ACTIVITIES) or {}).get("activity", [])
+    waiting = labels(tree, drafts) - labels(tree, chapters) if activities and drafts else set()
+    for activity in activities:
+        if activity["about"] not in waiting:
+            found.append({
+                "id": f"activity:{activity['name']}",
+                "kind": "activity",
+                "name": activity["name"],
+                "about": activity["about"],
+                "chapters": chapters,
+            })
+    if chapters and tree.files("render"):
+        found.append({"id": "site", "kind": "site", "chapters": chapters})
     skipped = set(settings.get("exclude", []))
     return [u for u in found if u["id"] not in skipped]
+
+
+def pieces(tree, unit, read):
+    """Ce que compte une lecture (text, slides, figures, data) d'une unité. Un morceau est un
+    fichier, un sous-module (son commit), ou une partie d'un fichier : « fichier#étiquette »."""
+    if read == "text" and "name" in unit:
+        return activity_pieces(tree, unit)
+    if read == "text" and unit["kind"] == "site" and "chapters" in unit:
+        return site_pieces(tree, unit)
+    if read in ("text", "slides"):
+        return unit.get(read, [])
+    figures = figure_pieces(tree, unit)
+    if read == "figures":
+        return figures
+    data = [f for f in figures if f.startswith("data/")]
+    return data + [f for f in tree.files("code") if data and any(names(tree.read(f), d) for d in data)]
+
+
+def unique(items):
+    return list(dict.fromkeys(items))
+
+
+def blocks(tree, path):
+    """Les blocs étiquetés d'un texte Quarto, ::: {#étiquette} … :::, par étiquette."""
+    found, stack, fence = {}, [], None
+    lines = (tree.read(path) or "").splitlines() if path.endswith((".qmd", ".md")) else []
+    for number, line in enumerate(lines):
+        code = re.match(r"\s*(`{3,}|~{3,})\s*(.*)", line)
+        if fence:
+            if code and code[1].startswith(fence) and not code[2]:
+                fence = None
+        elif code:
+            fence = code[1]
+        elif re.match(r"\s*:{3,}\s*$", line):
+            if stack:
+                label, start = stack.pop()
+                if label:
+                    found[label] = "\n".join(lines[start:number + 1])
+        elif re.match(r"\s*:{3,}\s*[^\s:]", line):
+            label = re.search(r"\{[^}]*?#([^\s}]+)", line)
+            stack.append((label and label[1], number))
+    for label, _ in stack:
+        if label:
+            raise Refused(f"{path} : le bloc {label} n'est pas fermé")
+    return found
+
+
+def labels(tree, chapters):
+    """Les étiquettes des blocs de ces chapitres."""
+    return {label for chapter in chapters for path in chapter["text"] for label in blocks(tree, path)}
+
+
+def names(text, path):
+    """Le texte nomme-t-il ce fichier ?"""
+    return re.search(rf"(?<![\w.-]){re.escape(posixpath.basename(path))}(?![\w-])", text or "")
+
+
+def drawing(tree, label):
+    """Les sources d'une figure, d'après son étiquette, et les données qu'elles lisent."""
+    base = "content/figures/" + label.removeprefix("fig:")
+    sources = [base + end for end in (".tex", ".ojs") if tree.read(base + end) is not None]
+    data = []
+    for source in sources:
+        comment = r"(?<!\\)%.*" if source.endswith(".tex") else r"^\s*//.*"
+        text = re.sub(comment, "", tree.read(source), flags=re.MULTILINE)
+        for found in re.findall(r"[\w./-]+\.csv\b", text):
+            path = "data/" + re.sub(r"^(.*/)?data/", "", found).removeprefix("./")
+            if tree.read(path) is None:
+                raise Refused(f"{source} lit {path}, qui n'existe pas")
+            data.append(path)
+    return sources + data
+
+
+def figure_pieces(tree, unit):
+    """Les figures d'un chapitre : légende, sources, données ; et l'image de sa carte."""
+    found = []
+    for path in unit.get("text", []):
+        for label in blocks(tree, path):
+            if label.startswith("fig:"):
+                found += [f"{path}#{label}", *drawing(tree, label)]
+    picture = unit.get("picture")
+    if picture:
+        found += drawing(tree, picture) if picture.startswith("fig:") else [f"content/{picture}"]
+    return unique(found)
+
+
+def loads(tree, path):
+    """Les modules du dépôt que charge une page ou un module. Ceux des sous-modules n'en sont
+    pas : ils comptent pour le site."""
+    text, found = tree.read(path), []
+    if path.endswith(".html"):
+        text = re.sub(r"<!--.*?-->", "", text, flags=re.DOTALL)
+        found = re.findall(r"""<script\b[^>]*?\ssrc\s*=\s*["']([^"']+)["']""", text)
+    text = re.sub(r"^\s*(//[^\n]*|/\*.*?\*/)", "", text, flags=re.MULTILINE | re.DOTALL)
+    found += re.findall(r"""\b(?:from|import)\s*\(?\s*["'](\.{1,2}/[^"']+)["']""", text)
+    result = []
+    for name in found:
+        if re.match(r"\w+:|/", name):
+            continue
+        target = posixpath.normpath(posixpath.join(posixpath.dirname(path), re.sub(r"[?#].*", "", name)))
+        if any(target.startswith(folder + "/") for folder in tree.submodules()):
+            continue
+        if tree.read(target) is None:
+            raise Refused(f"{path} charge {target}, qui n'existe pas")
+        result.append(target)
+    return unique(result)
+
+
+def activity_pieces(tree, unit):
+    """Une activité : son entrée, sa page, les modules qu'elle charge, l'énoncé qu'elle fait travailler."""
+    page, about = f"{PAGES}/{unit['name']}.html", unit["about"]
+    if tree.read(page) is None:
+        raise Refused(f"{page} n'existe pas")
+    seen = []
+
+    def follow(path):
+        if path not in seen:
+            seen.append(path)
+            for module in loads(tree, path):
+                follow(module)
+
+    follow(page)
+    texts = [path for chapter in unit["chapters"] for path in chapter["text"]]
+    where = next((path for path in texts if about in blocks(tree, path)), None)
+    if where is None:
+        raise Refused(f"activité « {unit['name']} » : aucun chapitre n'a l'énoncé {about}")
+    figure = drawing(tree, about) if about.startswith("fig:") else []
+    return [f"{ACTIVITIES}#{unit['name']}", *seen, f"{where}#{about}", *figure]
+
+
+def site_pieces(tree, unit):
+    """Le site : les textes, les figures, les activités, render/, et le moteur (doc-engine)."""
+    found = [path for chapter in unit["chapters"] for path in chapter["text"]]
+    for chapter in unit["chapters"]:
+        found += [f for f in figure_pieces(tree, chapter) if "#" not in f]
+    found += [ACTIVITIES] if tree.read(ACTIVITIES) is not None else []
+    found += tree.files("render")
+    return unique(found + [p for p, url in tree.submodules().items() if re.search(r"/doc-engine(\.git)?/?$", url)])
+
+
+def content(tree, piece):
+    """Le texte d'un morceau (voir pieces), None s'il n'existe pas."""
+    path, _, label = piece.partition("#")
+    if path in tree.submodules():
+        return tree.commit(path)
+    if not label:
+        return tree.read(path)
+    if path == ACTIVITIES:
+        entries = (tree.toml(path) or {}).get("activity", [])
+        entry = next((e for e in entries if e["name"] == label), None)
+        return entry and json.dumps(entry, sort_keys=True, ensure_ascii=False, default=str)
+    return blocks(tree, path).get(label)
 
 
 def tasks(tree):
@@ -153,21 +358,22 @@ def tasks(tree):
             raise Refused(f"{SETTINGS} : protocole « {name} » inconnu ({', '.join(known)})")
         protocol = known[name]
         kinds, reads = protocol["units"], protocol["reads"]
-        chosen = [u for u in everything if u["kind"] in kinds and all(u[r] for r in reads)]
+        chosen = [{"id": u["id"], **{r: pieces(tree, u, r) for r in reads}} for u in everything if u["kind"] in kinds]
+        chosen = [u for u in chosen if all(u[r] for r in reads)]
         if protocol["scope"] == "document":
             chosen = [{"id": "document", **{r: [f for u in chosen for f in u[r]] for r in reads}}] if chosen else []
         for unit in chosen:
             files = [f for r in reads for f in unit[r]]
             files += [f for f in protocol.get("also", []) if tree.read(f) is not None]
-            result.append({"audit": name, "unit": unit["id"], "files": files, "protocol": protocol["version"]})
+            result.append({"audit": name, "unit": unit["id"], "files": unique(files), "protocol": protocol["version"]})
     return result
 
 
 def fingerprint(tree, files):
-    """L'empreinte des fichiers. Changer les coupures de ligne n'y change rien."""
+    """L'empreinte des morceaux (voir pieces). Changer les coupures de ligne n'y change rien."""
     digest = hashlib.sha256()
     for path in files:
-        text = tree.read(path)
+        text = content(tree, path)
         if text is None:
             raise Refused(f"{path} n'existe pas")
         digest.update(f"{path}\0{' '.join(text.split())}\0".encode())
@@ -289,6 +495,20 @@ def cmd_next(tree, args):
     print(f"{free[0]['audit']} {free[0]['unit']} : {WORDS[free[0]['state']]}")
 
 
+def cmd_units(tree, args):
+    found = []
+    for unit in units(tree, tree.toml(SETTINGS) or {}):
+        reads = {read: pieces(tree, unit, read) for read in READS}
+        found.append({"id": unit["id"], "kind": unit["kind"], **{r: f for r, f in reads.items() if f}})
+    if args.json:
+        return print(json.dumps(found, ensure_ascii=False, indent=2))
+    for unit in found:
+        print(f"{unit['id']} ({unit['kind']})")
+        for read in READS:
+            for number, piece in enumerate(unit.get(read, [])):
+                print(f"  {'' if number else read:<8} {piece}")
+
+
 def cmd_start(tree, args):
     todo = [t for t in tasks(tree) if t["audit"] == args.protocol]
     if not todo:
@@ -313,12 +533,18 @@ def cmd_start(tree, args):
         "utf-8",
     )
     root = Path(__file__).resolve().parent.parent
+    files = [f for f in task["files"] if f not in tree.submodules()]
+    parts = {}
+    for path, _, label in (f.partition("#") for f in files):
+        if label and path not in files:
+            parts.setdefault(str(tree.root / path), []).append(label)
     print(json.dumps({
         "record": str(file),
         "branch": f"audit/{args.protocol}-{slug}",
         "protocol": protocols()[args.protocol]["path"],
         "report": str(root / "report.md"),
-        "files": [str(tree.root / f) for f in task["files"]],
+        "files": unique(str(tree.root / f.partition("#")[0]) for f in files),
+        "parts": parts,
     }, ensure_ascii=False, indent=2))
 
 
@@ -394,6 +620,7 @@ def main(argv=None):
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("board", parents=[common])
     sub.add_parser("next", parents=[common])
+    sub.add_parser("units", parents=[common])
     start = sub.add_parser("start")
     start.add_argument("protocol")
     start.add_argument("unit", nargs="?")
@@ -409,7 +636,7 @@ def main(argv=None):
     try:
         root = Path(git(Path.cwd(), "rev-parse", "--show-toplevel").strip())
         ref = None
-        if args.command in ("board", "next") and not args.worktree:
+        if args.command in ("board", "next", "units") and not args.worktree:
             main_ref = git(root, "rev-parse", "-q", "--verify", "refs/remotes/origin/main", ok=(0, 1))
             ref = "origin/main" if main_ref else "HEAD"
         return globals()[f"cmd_{args.command}"](Tree(root, ref), args) or 0
