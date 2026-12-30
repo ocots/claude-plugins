@@ -1,6 +1,7 @@
 ---
 name: check
 description: Montre les pièces partagées (sous-modules) d'un dépôt en retard sur leur dernière version, et ce que chaque avancée changerait. À utiliser quand l'auteur dit « les pièces sont-elles à jour », « qu'est-ce qui est en retard » ou tape /pins:check.
+allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/pins:*), Bash("${CLAUDE_PLUGIN_ROOT}/bin/pins":*)
 ---
 
 # Les pièces en retard

@@ -2,6 +2,7 @@
 name: bump
 description: Avance une pièce partagée (sous-module) à une version publiée, adapte le dépôt, vérifie, et ouvre une PR. À utiliser quand l'auteur dit « avance le moteur », « mets les pièces à jour » ou tape /pins:bump.
 argument-hint: "[chemin ou nom de la pièce] [version]"
+allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/pins:*), Bash("${CLAUDE_PLUGIN_ROOT}/bin/pins":*)
 ---
 
 # Avancer une pièce
