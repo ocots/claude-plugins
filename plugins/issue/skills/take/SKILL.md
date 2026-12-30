@@ -22,6 +22,7 @@ La procédure est celle du dépôt : son `AGENTS.md`, puis les règles communes 
 Écrire le plan selon `plan-template.md`, au bon endroit et de la longueur qu'il faut. Puis décider, d'après ses critères, si l'auteur doit répondre avant :
 
 - **il doit répondre** : poster le plan en commentaire de l'issue, avec une recommandation par question, le lui dire en quelques lignes, et **s'arrêter là** ;
+- **il a déjà donné son accord jusqu'à la PR** (« prends-la jusqu'à une PR en brouillon ») : ne pas attendre une seconde réponse. Le plan va dans la description de la PR, avec les choix faits à sa place. S'arrêter quand même si la lecture du code montre une décision qu'il ne pouvait pas prévoir : un autre comportement que celui de l'issue, une interface cassée, un autre dépôt à modifier ;
 - **sinon** : le plan tient en quelques lignes, et le travail commence.
 
 ## 3. Faire
