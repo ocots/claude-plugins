@@ -17,6 +17,11 @@
       "name": "pins",
       "source": "./plugins/pins",
       "description": "Voir les pièces partagées en retard et les avancer, une PR par pièce"
+    },
+    {
+      "name": "issue",
+      "source": "./plugins/issue",
+      "description": "Prendre une issue, du plan à la PR, puis la ranger avant la fusion"
     }
   ]
 }
