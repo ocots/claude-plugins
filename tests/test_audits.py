@@ -272,7 +272,7 @@ class Protocols(unittest.TestCase):
             with self.subTest(file.name):
                 head = tomllib.loads(file.read_text("utf-8").split("+++\n")[1])
                 self.assertIn(head["scope"], ("unit", "document"))
-                self.assertLessEqual(set(head["reads"]), {"text", "slides"})
+                self.assertLessEqual(set(head["reads"]), {"text", "slides", "figures", "data"})
                 self.assertIsInstance(head["version"], int)
                 self.assertTrue(head["units"] and head["summary"])
                 orders.append(head["order"])
