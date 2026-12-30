@@ -1,0 +1,9 @@
+[[section]]
+id = "chap:suites"
+file = "suites.qmd"
+status = "published"
+
+[[section]]
+id = "chap:gradient"
+file = "gradient.qmd"
+status = "published"

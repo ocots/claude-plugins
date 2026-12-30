@@ -1,0 +1,61 @@
+# Existence d'un minimum {#chap:compacite}
+
+Une fonction continue peut s'approcher de son infimum sans jamais l'atteindre : c'est le cas de $e^x$ sur $\mathbb{R}$. Ce chapitre donne une condition sur l'ensemble, puis une condition sur la fonction, qui l'en empêchent.
+
+## Le cas d'un ensemble compact {#sec:compact}
+
+L'exponentielle fuit son infimum en allant vers $-\infty$. Interdisons cette fuite, en ne gardant que des ensembles bornés, qui contiennent aussi leurs points limites.
+
+::: {#def:compact}
+### Partie compacte
+Une partie $K$ de $\mathbb{R}^n$ est compacte si elle est fermée et bornée.
+:::
+
+De toute suite de $K$, on peut alors extraire une suite qui converge dans $K$. Appliquée à une suite dont les valeurs tendent vers l'infimum, cette propriété fournit un candidat.
+
+::: {#thm:weierstrass}
+### Minimum sur un compact
+Une fonction continue sur une partie compacte non vide y atteint son minimum.
+:::
+
+Sur $[0, 1]$, l'exponentielle atteint ainsi son minimum, en $0$. Mais $\mathbb{R}^n$ entier n'est pas compact : il faut une autre idée pour les problèmes sans contrainte.
+
+## Le cas de l'espace entier {#sec:espace}
+
+::: {#def:coercive}
+### Fonction coercive
+Une fonction $f \colon \mathbb{R}^n \to \mathbb{R}$ est coercive si $f(x) \to + \infty$ quand $\|x\| \to + \infty$.
+:::
+
+Loin de l'origine, une telle fonction prend de grandes valeurs : son minimum ne peut être cherché que dans une boule, qui est compacte.
+
+::: {#thm:coercive}
+### Minimum d'une fonction coercive
+Une fonction continue et coercive sur $\mathbb{R}^n$ atteint son minimum.
+:::
+
+C'est le cas de $f(x) = \|x\|^2 - x_1$, dont le minimum est en $(1/2, 0, \ldots, 0)$.
+
+Nous avons aussi le résultat suivant.
+
+::: {#prop:lipschitz}
+### Distance
+La fonction distance à une partie non vide de $\mathbb{R}^n$ est lipschitzienne de constante $1$.
+:::
+
+## Unicité {#sec:unicite}
+
+Reste à savoir si le minimum trouvé est le seul. La forme de la fonction en décide.
+
+::: {#rem:convexe}
+On dit que $f$ est strictement convexe si $f(t x + (1 - t) y) < t f(x) + (1 - t) f(y)$ pour tous $x \neq y$ et $t \in \, ]0, 1[$.
+:::
+
+Deux minimums distincts donneraient, en leur milieu, une valeur encore plus petite.
+
+::: {#prop:unique}
+### Unicité
+Une fonction strictement convexe a au plus un minimum.
+:::
+
+La fonction $\|x\|^2 - x_1$ est strictement convexe : son minimum est unique.

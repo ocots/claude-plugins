@@ -1,0 +1,5 @@
+[[section]]
+id = "chap:newton"
+file = "newton.qmd"
+slides = "newton.slides.qmd"
+status = "published"

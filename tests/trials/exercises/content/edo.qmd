@@ -1,0 +1,79 @@
+# Équations linéaires {#chap:edo}
+
+::: {#prop:formule}
+### Équation linéaire scalaire
+Soient $a \in \mathbb{R}$, $b$ une fonction continue sur $\mathbb{R}$ et $x_0 \in \mathbb{R}$. L'unique solution de $\dot{x} = a x + b(t)$, $x(0) = x_0$, est
+$$
+x(t) = e^{a t} x_0 + \int_0^t e^{a (t - s)} b(s) \, ds.
+$$
+:::
+
+Les exercices suivants appliquent cette formule. On rappelle que $e^M = \sum_{k \ge 0} M^k / k!$ pour une matrice carrée $M$, et que la solution de $\dot{x} = M x$, $x(0) = x_0$, est $e^{t M} x_0$.
+
+::: {#exo:constante}
+### Second membre constant
+1. Résoudre $\dot{x} = - x + 1$, $x(0) = 0$.
+
+   :::: answer
+   La @prop:formule donne $x(t) = \int_0^t e^{-(t - s)} ds = 1 - e^{-t}$.
+   ::::
+
+2. En quel instant $x$ vaut-elle $1/2$ ?
+
+   :::: answer
+   $1 - e^{-t} = 1/2$ donne $t = \ln 2$.
+   ::::
+:::
+
+::: {#exo:resonance}
+### Second membre exponentiel
+Résoudre $\dot{x} = 2 x + e^{2 t}$, $x(0) = 1$.
+
+:::: answer
+La @prop:formule donne $x(t) = e^{2t} + \int_0^t e^{2 (t - s)} e^{2 s} ds = e^{2 t} + e^{2t} - 1 = 2 e^{2t} - 1$.
+::::
+:::
+
+::: {#exo:nilpotente}
+### Une matrice nilpotente
+Soit $N = \begin{pmatrix} 0 & 1 \\ 0 & 0 \end{pmatrix}$. Calculer $e^{t N}$ et résoudre $\dot{x} = N x$, $x(0) = (1, 2)$.
+
+:::: answer
+$N^2 = 0$, donc $e^{t N} = I + t N$ et $x(t) = (1 + 2 t, 2)$.
+::::
+:::
+
+::: {#exo:rotation}
+### Une rotation
+Soit $J = \begin{pmatrix} 0 & 1 \\ -1 & 0 \end{pmatrix}$.
+
+1. Calculer $J^2$ et en déduire $e^{t J}$.
+
+   :::: answer
+   $J^2 = - I$, donc $e^{t J} = \cos t \, I + \sin t \, J$.
+   ::::
+
+2. En déduire que toute solution de $\dot{x} = J x$ tend vers $0$ quand $t \to + \infty$.
+
+   :::: answer
+   Les coordonnées de $x(t)$ sont des combinaisons de $\cos t$ et $\sin t$, d'où le résultat.
+   ::::
+:::
+
+::: {#exo:temps}
+### Temps d'arrivée
+Un réservoir se vide selon $\dot{h} = - k h$, avec $k > 0$. Calculer l'instant où la hauteur vaut $1$.
+
+:::: answer
+$h(t) = 4 e^{-k t}$, donc $t = \ln(4) / k$.
+::::
+:::
+
+::: {#exo:stabilite}
+### Comportement à l'infini
+Pour quelles valeurs de $a$ toute solution de $\dot{x} = a x$ tend-elle vers $0$ quand $t \to + \infty$ ?
+
+:::: answer
+La solution est $e^{a t} x_0$ : elle tend vers $0$ pour tout $x_0$ si et seulement si $a < 0$.
+::::
+:::

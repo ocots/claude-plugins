@@ -26,6 +26,9 @@ class Score(unittest.TestCase):
         found, missed, alarms, others = trial.score(EXPECTED, [point("thm:a, preuve")])
         self.assertEqual((found, missed, alarms, others), (["thm:a"], ["prop:b"], [], []))
 
+    def test_a_point_may_name_two_places(self):
+        self.assertEqual(trial.score(EXPECTED, [point("def:c, thm:a")])[0::2], (["thm:a"], []))
+
     def test_a_serious_point_on_a_sound_object_is_an_alarm_a_minor_one_is_not(self):
         self.assertEqual(len(trial.score(EXPECTED, [point("def:c")])[2]), 1)
         self.assertEqual(trial.score(EXPECTED, [point("def:c", "minor")])[2], [])

@@ -1,0 +1,11 @@
+[planted]
+"sec:espace" = "R3 : la section s'ouvre sur une boîte"
+"prop:lipschitz" = "R1 et R2 : aucune raison, aucun usage"
+"rem:convexe" = "R4 : une définition dont la suite dépend"
+
+[sound]
+"sec:compact" = "ouverture motivée"
+"def:compact" = "amenée"
+"thm:weierstrass" = "amené, puis exploité"
+"thm:coercive" = "amené, puis exploité"
+"prop:unique" = "amenée, puis exploitée"

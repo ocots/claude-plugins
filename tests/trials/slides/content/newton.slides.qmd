@@ -1,0 +1,26 @@
+# Méthode de Newton
+
+## L'itération {#sec:iteration}
+
+$x_{k+1} = x_k - F'(x_k)^{-1} F(x_k)$ : on résout l'équation linéarisée en $x_k$.
+
+## Convergence quadratique {#sec:quadratique}
+
+Si $F$ est de classe $C^2$ et $F(\bar{x}) = 0$, alors, pour $x_0$ assez proche de $\bar{x}$,
+$$
+\|x_{k+1} - \bar{x}\| \le C \|x_k - \bar{x}\|^2.
+$$
+
+## Racine de deux {#sec:racine}
+
+$F(x) = x^2 - 2$, $x_0 = 2$ : les itérés sont $3/2$, puis $7/5$.
+
+## Question éclair {#sec:question}
+
+Pour $F(x) = x^2$, combien d'itérations pour diviser l'erreur par $8$ ?
+
+*Réponse* : trois, car chaque itération divise l'erreur par $2$.
+
+## Une fonction affine {#sec:affine}
+
+Pour $F(x) = A x - b$, avec $A$ inversible, Newton converge en deux itérations, et pas en une.

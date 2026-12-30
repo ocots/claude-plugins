@@ -1,0 +1,32 @@
+# Apprentissage {#chap:apprentissage}
+
+## Adam {#sec:adam}
+
+::: {#exa:adam-reglages}
+### Les réglages d'Adam
+Les auteurs d'Adam conseillent les valeurs $\beta_1 = 0{,}9$, $\beta_2 = 0{,}99$ et $\varepsilon = 10^{-8}$, avec un pas de $0{,}001$ [@KingmaBa2014].
+:::
+
+::: {#exa:adam-moments}
+### Les moments
+L'algorithme garde une moyenne glissante du gradient et une autre de son carré, et corrige le biais dû à leur départ en zéro [@KingmaBa2014].
+:::
+
+## Équations différentielles neuronales {#sec:neuronales}
+
+::: {#exa:memoire}
+### La mémoire
+En calculant le gradient par une équation adjointe résolue à rebours, on n'a pas à garder les états intermédiaires : le coût en mémoire est constant en fonction de la profondeur [@Chen2018].
+:::
+
+::: {#exa:adjointe}
+### La méthode adjointe
+La méthode adjointe a été inventée en 2018 par Chen et ses coauteurs [@Chen2018].
+:::
+
+## Un résultat admis {#sec:admis}
+
+::: {#thm:admis}
+### Convergence
+Toute suite réelle croissante et majorée converge [@Cours2031, théorème 3.4].
+:::

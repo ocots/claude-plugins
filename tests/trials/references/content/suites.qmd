@@ -1,0 +1,28 @@
+# Suites {#chap:suites}
+
+## Suites monotones {#sec:monotone}
+
+::: {#thm:monotone}
+### Limite monotone
+Une suite réelle croissante et majorée converge.
+:::
+
+La démonstration est admise ; elle repose sur la borne supérieure.
+
+::: {#prop:bornee}
+### Suite convergente
+Une suite réelle convergente est bornée.
+:::
+
+::: {proof-of="prop:bornee"}
+À partir d'un certain rang, ses termes sont à distance au plus $1$ de la limite. Les autres sont en nombre fini.
+:::
+
+La réciproque est fausse : la suite $(-1)^n$ de l'@exa:alternee est bornée et diverge.
+
+::: {#exa:alternee}
+### Suite alternée
+La suite $u_n = (-1)^n$ prend les valeurs $1$ et $-1$.
+:::
+
+Nous utiliserons le @thm:monotone au @chap:gradient, pour montrer que les valeurs de $f$ convergent le long de la descente.

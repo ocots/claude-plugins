@@ -1,0 +1,7 @@
+[[notation]]
+symbol = "\\lambda"
+description.fr = "constante de contraction, dans $[0, 1[$"
+
+[[notation]]
+symbol = "\\nabla f(x)"
+description.fr = "gradient de $f$ en $x$, un vecteur colonne"
