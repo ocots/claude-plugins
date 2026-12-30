@@ -27,7 +27,7 @@ state = "open"
 ```
 
 - `level` : `blocking`, `important` ou `minor`, au sens du protocole.
-- `where` : l'étiquette de l'objet, qui survit aux changements de lignes ; sinon, la section.
+- `where` : l'étiquette de l'objet, qui survit aux changements de lignes ; sinon, la section. Un point qui oppose plusieurs endroits les nomme tous : `"def:pas, sec:convergence"`.
 - `state` : `open` ; l'auteur en décide ensuite (`fixed`, `rejected`, `deferred`).
 
 ## Le texte
