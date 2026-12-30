@@ -4,6 +4,15 @@ Une section par version, la plus récente d'abord. La section « Unreleased » r
 
 ---
 
+## Unreleased
+
+### Ajouté
+
+- **`audits`** : le registre connaît les activités, les figures et les données d'un chapitre, et le site. Aucun protocole ne les lit encore : le tableau ne change pas, et les fiches déjà écrites restent valables.
+- **`audits`** : `audits units` montre chaque unité et ce que compte son empreinte.
+
+---
+
 ## v0.5.0 — 2026-12-30
 
 ### Ajouté

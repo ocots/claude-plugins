@@ -25,11 +25,11 @@ Dire en une ligne quel audit commence, et pourquoi lui.
 
 1. Lire les instructions du dépôt (`AGENTS.md`).
 2. Créer une worktree neuve depuis la branche principale à jour, là où le dépôt range les siennes, sur la branche `audit/<protocole>-<unité>`. Récupérer les sous-modules dont les instructions ou les vérifications du dépôt ont besoin.
-3. Dans cette worktree, `audits start <protocole> <unité>` écrit la fiche et donne le protocole, le guide du rapport et les fichiers à lire.
+3. Dans cette worktree, `audits start <protocole> <unité>` écrit la fiche et donne le protocole, le guide du rapport et les fichiers à lire ; `parts` dit, pour un fichier dont une partie seulement est auditée, laquelle (l'étiquette d'un énoncé, le nom d'une activité).
 
 ## 3. Auditer
 
-Lancer l'agent `audits:auditor`, avec seulement les chemins donnés par `start` : le protocole, le guide, les fichiers, la racine de la worktree. Ne lui dire ni ce qu'on s'attend à trouver, ni ce que l'on sait du document : il doit juger par lui-même.
+Lancer l'agent `audits:auditor`, avec seulement les chemins donnés par `start` : le protocole, le guide, les fichiers (et leurs `parts`), la racine de la worktree. Ne lui dire ni ce qu'on s'attend à trouver, ni ce que l'on sait du document : il doit juger par lui-même.
 
 Un audit incomplet (des objets du texte absents du tableau) se complète avant de continuer : renvoyer l'auditeur sur ce qui manque.
 
