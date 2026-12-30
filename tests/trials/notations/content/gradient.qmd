@@ -1,0 +1,23 @@
+# Descente de gradient {#chap:gradient}
+
+## Gradient {#sec:gradient}
+
+Le gradient de $f$ en $x$, $\nabla f(x)$, est la ligne des dérivées partielles, de sorte que $f'(x) \cdot h = \nabla f(x) \, h$.
+
+::: {#def:descente}
+### Descente de gradient
+La descente à pas constant est $x_{k+1} = x_k - \lambda \nabla f(x_k)$, où $\lambda > 0$ est le pas.
+:::
+
+## Convergence {#sec:convergence}
+
+On suppose que $T(x) = x - \lambda \nabla f(x)$ est une contraction de constante $\lambda$. Alors la suite converge vers le minimum $x^*$, qui est le point fixe de $T$.
+
+::: {#prop:pas}
+### Choix du pas
+Si $f(x) = \frac{c}{2} \|x\|^2$ avec $c > 0$, le pas $1/c$ donne le minimum en une itération.
+:::
+
+::: {proof-of="prop:pas"}
+On a $x_1 = x_0 - \frac{1}{c} \, c \, x_0 = 0$.
+:::

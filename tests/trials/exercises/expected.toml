@@ -1,0 +1,10 @@
+[planted]
+"exo:resonance" = "corrigé faux : la solution est (1 + t) e^{2t}"
+"exo:rotation" = "question 2 impossible : les solutions sont périodiques, de norme constante"
+"exo:temps" = "la hauteur initiale, 4 dans le corrigé, n'est pas dans l'énoncé"
+
+[sound]
+"prop:formule" = "juste"
+"exo:constante" = "juste"
+"exo:nilpotente" = "juste"
+"exo:stabilite" = "juste"

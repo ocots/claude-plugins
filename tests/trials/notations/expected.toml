@@ -1,0 +1,10 @@
+[planted]
+"def:descente" = "λ, le pas, alors que λ désigne toujours la constante d'une contraction"
+"sec:convergence" = "x* et x̄ pour le point fixe"
+"sec:gradient" = "gradient en ligne ici, en colonne dans la page des notations"
+
+[sound]
+"def:contraction" = "juste"
+"prop:erreur" = "j est une variable locale de la preuve"
+"prop:pas" = "c est introduit dans l'énoncé"
+"sec:vitesse" = "deux mots, mais le texte le signale et choisit"

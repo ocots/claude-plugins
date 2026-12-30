@@ -1,0 +1,18 @@
+# Méthode de Newton {#chap:newton}
+
+::: {#thm:newton}
+### Convergence quadratique
+Soient $F \colon \mathbb{R}^n \to \mathbb{R}^n$ de classe $C^2$ et $\bar{x}$ un zéro de $F$ tel que $F'(\bar{x})$ est inversible. Alors il existe $r > 0$ et $C > 0$ tels que, si $\|x_0 - \bar{x}\| < r$, la suite de Newton est bien définie, converge vers $\bar{x}$, et $\|x_{k+1} - \bar{x}\| \le C \|x_k - \bar{x}\|^2$.
+:::
+
+Sans l'inversibilité, la convergence peut n'être que linéaire.
+
+::: {#exa:racine}
+### Racine de deux
+Pour $F(x) = x^2 - 2$ et $x_0 = 2$, les itérés sont $3/2$, puis $17/12$.
+:::
+
+::: {#exa:double}
+### Racine double
+Pour $F(x) = x^2$, $x_{k+1} = x_k / 2$ : la convergence est linéaire.
+:::

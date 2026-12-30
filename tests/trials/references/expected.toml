@@ -1,0 +1,10 @@
+[planted]
+"prop:points" = "la prop:bornee dit la réciproque ; l'énoncé est faux"
+"exa:racine" = "la bonne cible est thm:monotone"
+"sec:exemple" = "« démontré » : le théorème est admis au chapitre 1"
+
+[sound]
+"prop:valeurs" = "bonne cible, hypothèses remplies"
+"exa:alternee" = "bonne cible"
+"prop:bornee" = "juste"
+"sec:monotone" = "l'annonce est tenue"

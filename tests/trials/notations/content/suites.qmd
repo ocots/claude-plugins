@@ -1,0 +1,25 @@
+# Suites et points fixes {#chap:suites}
+
+## Contractions {#sec:contraction}
+
+Dans ce cours, $\|\cdot\|$ est la norme euclidienne, et $\lambda$ désigne toujours la constante d'une contraction.
+
+::: {#def:contraction}
+### Contraction
+Une application $T \colon \mathbb{R}^n \to \mathbb{R}^n$ est une contraction s'il existe $\lambda \in [0, 1[$ tel que $\|T(x) - T(y)\| \le \lambda \|x - y\|$ pour tous $x$ et $y$.
+:::
+
+Son point fixe se note $\bar{x}$.
+
+::: {#prop:erreur}
+### Erreur
+Si $x_{k+1} = T(x_k)$, alors $\|x_k - \bar{x}\| \le \lambda^k \|x_0 - \bar{x}\|$.
+:::
+
+::: {proof-of="prop:erreur"}
+Soit $j \in \mathbb{N}$. On a $\|x_{j+1} - \bar{x}\| = \|T(x_j) - T(\bar{x})\| \le \lambda \|x_j - \bar{x}\|$, et on conclut par récurrence.
+:::
+
+## Vitesse {#sec:vitesse}
+
+On dit que la suite converge à la vitesse $\lambda$, que l'on appelle aussi son taux. Plus loin, nous dirons toujours « taux ».

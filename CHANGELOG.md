@@ -4,6 +4,18 @@ Une section par version, la plus récente d'abord. La section « Unreleased » r
 
 ---
 
+## Unreleased
+
+### Ajouté
+
+- **`audits`** : six protocoles, `exercises`, `bibliography`, `references`, `notations`, `writing` et `slides`, chacun avec son essai dans `tests/trials/`.
+
+### Changé
+
+- **`audits`** : un point qui oppose plusieurs endroits du texte les nomme tous.
+
+---
+
 ## v0.3.0 — 2026-12-30
 
 ### Ajouté

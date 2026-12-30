@@ -1,0 +1,10 @@
+[planted]
+"sec:quadratique" = "l'inversibilité de F'(x̄) a disparu"
+"sec:racine" = "le second itéré est 17/12"
+"sec:affine" = "une seule itération suffit"
+
+[sound]
+"sec:iteration" = "juste"
+"sec:question" = "juste"
+"thm:newton" = "juste"
+"exa:double" = "juste"

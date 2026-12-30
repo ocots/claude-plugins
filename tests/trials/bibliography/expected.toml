@@ -1,0 +1,10 @@
+# Demande le réseau : les deux articles sont sur arXiv.
+
+[planted]
+"exa:adam-reglages" = "l'article conseille beta_2 = 0,999"
+"exa:adjointe" = "l'article attribue lui-même la méthode à Pontryagin et al. (1962)"
+
+[sound]
+"exa:adam-moments" = "juste"
+"exa:memoire" = "juste"
+"thm:admis" = "source impossible à ouvrir : « non vérifié », pas un point"

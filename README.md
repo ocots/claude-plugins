@@ -31,6 +31,16 @@ claude plugin update work@ocots
 
 Un audit regarde **une question** (les preuves, les notations…) sur **une partie** du document (un chapitre, ou tout). Chaque question a son protocole, dans [`plugins/audits/protocols/`](plugins/audits/protocols).
 
+| Protocole | Partie | Ce qu'il juge |
+|---|---|---|
+| `proofs` | chapitre | énoncés, hypothèses, preuves, calculs des exemples |
+| `exercises` | chapitre, examen | les exercices refaits sans lire le corrigé, puis comparés |
+| `bibliography` | chapitre | la source citée, ouverte, dit bien cela |
+| `references` | document | le résultat vers lequel on renvoie dit ce qu'on lui fait dire |
+| `notations` | document | un symbole, un sens ; un mot, une notion |
+| `writing` | chapitre | le fil et les amorces, selon les règles d'écriture du dépôt |
+| `slides` | chapitre | l'accord entre les transparents et le texte |
+
 1. **Choisir** : un script prend d'abord ce qui n'a jamais été fait, puis ce dont le texte a changé depuis, puis ce dont le protocole a changé, puis le plus ancien.
 2. **Auditer** : un agent sans connaissance du travail précédent suit le protocole et compte tout ce qu'il examine.
 3. **Contredire** : un second agent essaie de réfuter les points sérieux. Seuls ceux qui résistent arrivent dans le rapport.

@@ -1,0 +1,34 @@
+# Descente {#chap:gradient}
+
+## Décroissance {#sec:decroissance}
+
+Dans ce chapitre, $f \colon \mathbb{R}^n \to \mathbb{R}$ est minorée, et $(x_k)$ vérifie $f(x_{k+1}) \le f(x_k)$.
+
+::: {#prop:valeurs}
+### Convergence des valeurs
+La suite $f(x_k)$ converge.
+:::
+
+::: {proof-of="prop:valeurs"}
+Elle est décroissante et minorée : on applique le @thm:monotone à $- f(x_k)$.
+:::
+
+Les points $x_k$, eux, ne convergent pas forcément.
+
+::: {#prop:points}
+### Suite bornée
+Si $(x_k)$ est une suite réelle bornée, alors elle converge.
+:::
+
+::: {proof-of="prop:points"}
+C'est la @prop:bornee.
+:::
+
+## Un exemple {#sec:exemple}
+
+::: {#exa:racine}
+### Racine
+La suite définie par $x_0 = 2$ et $x_{k+1} = \frac{1}{2} (x_k + 2 / x_k)$ est décroissante et minorée par $\sqrt{2}$ ; elle converge donc, d'après l'@exa:alternee.
+:::
+
+Comme nous l'avons démontré au @chap:suites, une suite croissante et majorée converge.
