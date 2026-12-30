@@ -2,6 +2,7 @@
 name: fix
 description: Traite les points ouverts d'un audit avec l'auteur, un par un, puis met la fiche à jour. À utiliser quand l'auteur dit « traite l'audit », « corrige les points de l'audit » ou tape /audits:fix.
 argument-hint: "[fiche, PR ou unité]"
+allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/audits:*), Bash("${CLAUDE_PLUGIN_ROOT}/bin/audits":*)
 ---
 
 # Traiter un audit

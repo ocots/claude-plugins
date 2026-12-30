@@ -275,6 +275,9 @@ def cmd_board(tree, args):
     todo = sum(l["state"] != "done" and not l["branch"] for l in board)
     points = sum(l["open"] for l in board)
     print(f"\n{todo} à faire sur {len(board)}, {points} point(s) ouvert(s)")
+    free = next((l for l in board if not l["branch"]), None)
+    if free:
+        print(f"Prochain : {free['audit']} {free['unit']} ({WORDS[free['state']]})")
 
 
 def cmd_next(tree, args):

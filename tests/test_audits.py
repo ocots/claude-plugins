@@ -173,6 +173,11 @@ class Audits(unittest.TestCase):
         self.assertEqual(self.board()["chap:un"]["state"], "never")
         self.assertIn("chap:deux", self.run_audits("next", "--worktree"))
 
+    def test_the_board_names_the_next_audit(self):
+        self.audit("chap:un")
+        self.commit()
+        self.assertIn("Prochain : proofs chap:deux (jamais fait)", self.run_audits("board"))
+
     # les réglages
 
     def test_exclude_and_added_units(self):

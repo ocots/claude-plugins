@@ -2,6 +2,7 @@
 name: next
 description: Mène le prochain audit d'un cours ou d'un article (preuves, exercices, notations, renvois, bibliographie, rédaction, transparents), choisi dans le registre, et ouvre une PR en brouillon avec le rapport. À utiliser quand l'auteur dit « fais le prochain audit », « audite les preuves du chapitre 5 » ou tape /audits:next.
 argument-hint: "[protocole] [unité]"
+allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/audits:*), Bash("${CLAUDE_PLUGIN_ROOT}/bin/audits":*)
 ---
 
 # Mener un audit

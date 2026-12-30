@@ -4,6 +4,15 @@ Une section par version, la plus récente d'abord. La section « Unreleased » r
 
 ---
 
+## Unreleased
+
+### Corrigé
+
+- **`audits`**, **`pins`** : le script du plugin se lance sans demander d'accord à chaque fois.
+- **`audits`** : `/audits:board` donne le prochain audit choisi par le script, et non par l'agent.
+
+---
+
 ## v0.4.0 — 2026-12-30
 
 ### Ajouté
