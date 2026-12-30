@@ -11,6 +11,8 @@ Les plugins [Claude Code](https://code.claude.com/docs/en/plugins) de l'auteur, 
 | | `/audits:fix` | traite les points d'un audit, un par un, avec l'auteur |
 | `pins` | `/pins:check` | montre les pièces partagées (sous-modules) en retard, et ce que chaque avancée changerait |
 | | `/pins:bump` | avance une pièce, adapte le dépôt, vérifie, ouvre une PR en brouillon |
+| `issue` | `/issue:take` | prend une issue : lecture, plan, travail, PR en brouillon |
+| | `/issue:land` | range une PR avant sa fusion |
 
 Les commandes se déclenchent aussi en le disant : « on coupe », « on reprend », « fais le prochain audit ».
 
@@ -21,6 +23,7 @@ claude plugin marketplace add ocots/claude-plugins
 claude plugin install work@ocots
 claude plugin install audits@ocots
 claude plugin install pins@ocots
+claude plugin install issue@ocots
 ```
 
 Mettre à jour, après une nouvelle version :

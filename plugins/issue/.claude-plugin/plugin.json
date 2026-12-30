@@ -1,0 +1,8 @@
+{
+  "name": "issue",
+  "version": "0.4.1",
+  "description": "Prendre une issue, du plan à la PR, puis la ranger avant la fusion",
+  "author": { "name": "Olivier Cots" },
+  "repository": "https://github.com/ocots/claude-plugins",
+  "license": "MIT"
+}

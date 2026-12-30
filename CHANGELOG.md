@@ -4,6 +4,14 @@ Une section par version, la plus récente d'abord. La section « Unreleased » r
 
 ---
 
+## Unreleased
+
+### Ajouté
+
+- **`issue`** : `/issue:take` prend une issue, du plan à la PR ; `/issue:land` range une PR avant sa fusion.
+
+---
+
 ## v0.4.1 — 2026-12-30
 
 ### Corrigé
