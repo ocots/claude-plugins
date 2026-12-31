@@ -60,6 +60,8 @@ Dans le dépôt audité, `audits.toml` dit quels audits s'y font, par priorité 
 - **les figures et les données d'un chapitre** : légendes, sources, `data/*.csv`, et les scripts de `code/` qui nomment ces fichiers ;
 - **le site** : les textes, les figures, les activités, `render/`, et la version du moteur et des pièces de `render/`.
 
+Une partie qui n'a rien pour un protocole ne lui est pas proposée : `exercises` demande un bloc `::: {#exo:…}` (ou `{#exr-…}`, de Quarto), et la partie revient dès qu'elle en a un. `audits board` nomme à la fin ce qui est « Sans objet ». Un texte qui n'est ni `.qmd` ni `.md` reste proposé.
+
 Un audit est périmé quand l'un de ces morceaux change. `audits units` (le script `plugins/audits/bin/audits`) les montre tous. Un dépôt fait autrement nomme ses parties :
 
 ```toml

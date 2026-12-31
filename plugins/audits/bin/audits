@@ -344,8 +344,18 @@ def content(tree, piece):
     return blocks(tree, path).get(label)
 
 
-def tasks(tree):
-    """Les audits du dépôt, dans l'ordre de priorité : (protocole, unité, fichiers)."""
+def examinable(tree, unit, prefixes):
+    """L'unité a-t-elle un bloc dont l'étiquette commence par l'un de ces préfixes ? Sans
+    préfixe demandé, ou avec un texte que le script ne sait pas lire, on la garde."""
+    paths = unit.get("text", [])
+    if not prefixes or not all(p.endswith((".qmd", ".md")) for p in paths):
+        return True
+    return any(label.startswith(tuple(prefixes)) for p in paths for label in blocks(tree, p))
+
+
+def tasks(tree, empty=None):
+    """Les audits du dépôt, dans l'ordre de priorité : (protocole, unité, fichiers). Les unités
+    qui n'ont rien pour un protocole (son « needs ») vont dans empty : (protocole, unité)."""
     settings = tree.toml(SETTINGS)
     if settings is None:
         raise Refused(f"pas de fichier {SETTINGS} : audits init")
@@ -360,6 +370,10 @@ def tasks(tree):
         kinds, reads = protocol["units"], protocol["reads"]
         chosen = [{"id": u["id"], **{r: pieces(tree, u, r) for r in reads}} for u in everything if u["kind"] in kinds]
         chosen = [u for u in chosen if all(u[r] for r in reads)]
+        kept = [u for u in chosen if examinable(tree, u, protocol.get("needs"))]
+        if empty is not None:
+            empty += [(name, u["id"]) for u in chosen if u not in kept]
+        chosen = kept
         if protocol["scope"] == "document":
             chosen = [{"id": "document", **{r: [f for u in chosen for f in u[r]] for r in reads}}] if chosen else []
         for unit in chosen:
@@ -407,12 +421,12 @@ def running(tree):
     return found
 
 
-def state(tree):
+def state(tree, empty=None):
     """Chaque audit avec son état, le prochain en tête."""
     last = {(r["audit"], r["unit"]): r for r in records(tree)}
     ongoing = running(tree)
     board = []
-    for order, task in enumerate(tasks(tree)):
+    for order, task in enumerate(tasks(tree, empty)):
         key = (task["audit"], task["unit"])
         record = last.get(key)
         line = {**task, "state": "never", "date": None, "record": None, "open": 0, "order": order}
@@ -471,7 +485,8 @@ def show(line):
 
 
 def cmd_board(tree, args):
-    board = state(tree)
+    empty = []
+    board = state(tree, empty)
     if args.json:
         return print(json.dumps(board, ensure_ascii=False, indent=2))
     rows = [["audit", "unité", "état", "dernier", "ouverts"]] + [show(l) for l in board]
@@ -484,12 +499,15 @@ def cmd_board(tree, args):
     free = next((l for l in board if not l["branch"]), None)
     if free:
         print(f"Prochain : {free['audit']} {free['unit']} ({WORDS[free['state']]})")
+    if empty:
+        print(f"Sans objet : {', '.join(f'{audit} {unit}' for audit, unit in empty)}")
 
 
 def cmd_next(tree, args):
-    free = [l for l in state(tree) if not l["branch"]]
+    board = state(tree)
+    free = [l for l in board if not l["branch"]]
     if not free:
-        raise Refused("tous les audits sont en cours")
+        raise Refused("tous les audits sont en cours" if board else "aucun audit n'a d'objet : audits board")
     if args.json:
         return print(json.dumps(free[0], ensure_ascii=False, indent=2))
     print(f"{free[0]['audit']} {free[0]['unit']} : {WORDS[free[0]['state']]}")

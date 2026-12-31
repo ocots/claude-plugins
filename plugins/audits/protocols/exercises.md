@@ -5,6 +5,7 @@ summary = "exercices refaits sans lire le corrigé, puis comparés"
 scope = "unit"
 units = ["section", "supplement", "exam"]
 reads = ["text"]
+needs = ["exo:", "exr-"]
 +++
 
 # Audit des exercices
