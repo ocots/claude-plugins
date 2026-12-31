@@ -11,6 +11,10 @@ Une section par version, la plus récente d'abord. La section « Unreleased » r
 - **`audits`** : le registre connaît les activités, les figures et les données d'un chapitre, et le site. Aucun protocole ne les lit encore : le tableau ne change pas, et les fiches déjà écrites restent valables.
 - **`audits`** : `audits units` montre chaque unité et ce que compte son empreinte.
 
+### Corrigé
+
+- **`audits`** : une partie sans aucun exercice n'est plus proposée pour `exercises` ; `audits board` la nomme à la ligne « Sans objet » (#32).
+
 ---
 
 ## v0.5.0 — 2026-12-30

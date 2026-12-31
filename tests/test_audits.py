@@ -37,6 +37,8 @@ id = "chap:annexe"
 file = "annexe.qmd"
 """
 
+EXERCISE = "::: {#exo:a}\nCalculer.\n:::\n"
+
 FINDING = """
 [[finding]]
 id = {id}
@@ -211,6 +213,52 @@ class Audits(unittest.TestCase):
 
     def test_start_asks_for_the_unit(self):
         self.assertIn("quelle unité ? chap:un", self.run_audits("start", "proofs", code=2))
+
+    # sans objet : une unité qui n'a rien pour un protocole
+
+    def exercises(self, **files):
+        """Les preuves et les exercices, avec ces textes."""
+        self.write("audits.toml", 'audits = ["proofs", "exercises"]\n')
+        for name, text in files.items():
+            self.write(f"content/{name}.qmd", text)
+        self.commit()
+
+    def units_of(self, audit):
+        return [l["unit"] for l in json.loads(self.run_audits("board", "--json")) if l["audit"] == audit]
+
+    def test_a_unit_without_exercise_is_not_offered_for_exercises(self):
+        self.exercises(deux=EXERCISE)
+        self.assertEqual(self.units_of("exercises"), ["chap:deux"])
+        self.assertEqual(self.units_of("proofs"), ["chap:un", "chap:deux", "chap:annexe"])
+        self.assertIn("quelle unité ? chap:deux", self.run_audits("start", "exercises", "chap:un", code=2))
+
+    def test_it_comes_back_with_its_first_exercise(self):
+        self.exercises(deux=EXERCISE)
+        self.write("content/annexe.qmd", "::: {#exr-b}\nCalculer.\n:::\n")
+        self.commit()
+        self.assertEqual(self.units_of("exercises"), ["chap:deux", "chap:annexe"])
+
+    def test_an_exercise_quoted_in_code_does_not_count(self):
+        self.exercises(un=f"````markdown\n{EXERCISE}````\n", deux=EXERCISE)
+        self.assertEqual(self.units_of("exercises"), ["chap:deux"])
+
+    def test_a_text_the_script_cannot_read_stays_offered(self):
+        self.write("notes/examen.tex", "\\begin{exercise}\\end{exercise}\n")
+        self.write("audits.toml", 'audits = ["exercises"]\n[[unit]]\nid = "examen"\nfiles = ["notes/examen.tex"]\n')
+        self.commit()
+        self.assertEqual(self.units_of("exercises"), ["examen"])
+
+    def test_the_board_names_what_has_nothing_to_examine(self):
+        self.exercises(deux=EXERCISE)
+        out = self.run_audits("board")
+        self.assertIn("Sans objet : exercises chap:un, exercises chap:annexe", out)
+        self.assertIn("4 à faire sur 4", out)
+
+    def test_nothing_to_examine_at_all(self):
+        self.write("audits.toml", 'audits = ["exercises"]\n')
+        self.commit()
+        self.assertIn("Sans objet : exercises chap:un", self.run_audits("board"))
+        self.assertIn("aucun audit n'a d'objet", self.run_audits("next", code=2))
 
     # les fiches
 
