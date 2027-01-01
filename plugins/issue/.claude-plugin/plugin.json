@@ -1,6 +1,6 @@
 {
   "name": "issue",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Prendre une issue, du plan à la PR, la ranger, puis la fusionner",
   "author": { "name": "Olivier Cots" },
   "repository": "https://github.com/ocots/claude-plugins",

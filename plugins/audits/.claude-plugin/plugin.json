@@ -1,6 +1,6 @@
 {
   "name": "audits",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Auditer un cours ou un travail de recherche, un audit à la fois, avec un registre de ce qui a été fait",
   "author": { "name": "Olivier Cots" },
   "repository": "https://github.com/ocots/claude-plugins",

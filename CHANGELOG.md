@@ -2,7 +2,7 @@
 
 Une section par version, la plus récente d'abord. La section « Unreleased » reçoit les changements des PR ; elle devient `## vX.Y.Z — AAAA-MM-JJ` dans la PR qui publie la version, et la fusion de cette PR pose le tag.
 
-## Unreleased
+## v0.7.0 — 2027-01-01
 
 ### Ajouté
 
