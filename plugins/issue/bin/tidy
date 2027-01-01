@@ -15,6 +15,7 @@ Sort 0 si tout est rangé, 1 si quelque chose est gardé (la raison est dite), 2
 import argparse
 import fnmatch
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -105,11 +106,34 @@ def not_rebuilt(tree):
         for entry in listed.split("\0"):
             if entry.startswith("!! "):
                 path = entry[3:]
-                if not any(fnmatch.fnmatch(part, name) for part in Path(path).parts
-                           for name in REBUILT):
+                if not rebuilt(path):
                     shown = str((folder / path).relative_to(tree))
                     found.append(shown + "/" if path.endswith("/") else shown)
     return found
+
+
+def rebuilt(path):
+    """Ce chemin est-il, ou est-il dans, ce qu'un outil refait ?"""
+    return any(fnmatch.fnmatch(part, name) for part in Path(path).parts for name in REBUILT)
+
+
+def remove_tree(main, folder):
+    """Retire la worktree. Un autre programme peut y écrire pendant la suppression (le Finder et
+    son .DS_Store) : git l'oublie alors, mais échoue et laisse le dossier."""
+    # --force : git refuse sinon une worktree qui a des sous-modules ou des fichiers ignorés
+    done = run(main, "worktree", "remove", "--force", str(folder))
+    if done.returncode == 0:
+        return
+    if any(tree[0] == folder for tree in worktrees(main)):
+        raise Kept(f"{folder} : {done.stderr.strip()}")
+    left = [str(f.relative_to(folder)) for f in sorted(folder.rglob("*"))
+            if f.is_symlink() or not f.is_dir()]
+    other = [path for path in left if not rebuilt(path)]
+    if other:
+        raise Kept(f"{folder} n'est plus une worktree, mais il y reste des fichiers :\n"
+                   + "\n".join(f"  {path}" for path in other))
+    if folder.exists():
+        shutil.rmtree(folder)
 
 
 def remove(main, trees, branch, base, commit, delete_ignored):
@@ -133,8 +157,7 @@ def remove(main, trees, branch, base, commit, delete_ignored):
         if ignored and not delete_ignored:
             raise Kept(f"{folder} a des fichiers ignorés par git, à regarder avant de les supprimer "
                        "(--delete-ignored) :\n" + "\n".join(f"  {path}" for path in ignored))
-        # --force : git refuse sinon une worktree qui a des sous-modules ou des fichiers ignorés
-        git(main, "worktree", "remove", "--force", str(folder))
+        remove_tree(main, folder)
         print(f"worktree retirée : {folder}")
     git(main, "branch", "-q", "-D", branch)  # -d refuse après un squash ; contrôlé plus haut
     print(f"branche locale retirée : {branch}")

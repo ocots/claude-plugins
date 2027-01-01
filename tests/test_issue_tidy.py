@@ -1,6 +1,7 @@
 """tidy, lancé comme par le skill /issue:merge, sur de vrais dépôts locaux : aucun réseau."""
 
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -64,9 +65,9 @@ class Tidy(unittest.TestCase):
         git(clone, "push", "-q", "origin", "--delete", "feat/sujet")
         self.merged = git(clone, "rev-parse", "HEAD")
 
-    def tidy(self, *options, code=0, cwd=None, commit=None):
+    def tidy(self, *options, code=0, cwd=None, commit=None, env=ENV):
         run = subprocess.run([sys.executable, TIDY, "feat/sujet", commit or self.head, *options],
-                             cwd=cwd or self.main, capture_output=True, text=True, env=ENV, encoding="utf-8")
+                             cwd=cwd or self.main, capture_output=True, text=True, env=env, encoding="utf-8")
         self.assertEqual(run.returncode, code, run.stdout + run.stderr)
         return run.stdout + run.stderr
 
@@ -140,6 +141,31 @@ class Tidy(unittest.TestCase):
     def test_delete_ignored_ne_force_pas_le_reste(self):
         (self.tree / "nouveau.txt").write_text("en cours", "utf-8")
         self.assert_kept(self.tidy("--delete-ignored", code=1), "nouveau.txt")
+
+    def recreated(self, name):
+        """Un faux git : un autre programme écrit `name` dans le dossier pendant sa suppression,
+        et git, qui a déjà oublié la worktree, échoue sur un dossier qui n'est pas vide."""
+        fake = self.main.parent / "bin/git"
+        fake.parent.mkdir(exist_ok=True)
+        fake.write_text(f"""#!/bin/sh
+"{shutil.which('git')}" "$@" || exit $?
+case "$*" in *"worktree remove"*)
+  mkdir -p "{self.tree}"; echo x > "{self.tree}/{name}"; echo "Directory not empty" >&2; exit 255;;
+esac
+""", "utf-8")
+        fake.chmod(0o755)
+        return ENV | {"PATH": f"{fake.parent}:{ENV['PATH']}"}
+
+    def test_le_finder_recree_son_fichier_pendant_la_suppression(self):
+        self.tidy(env=self.recreated(".DS_Store"))
+        self.assertFalse(self.tree.exists())
+        self.assertNotIn("feat/sujet", self.branches())
+
+    def test_un_autre_fichier_ecrit_pendant_la_suppression(self):
+        output = self.tidy(code=1, env=self.recreated("notes.txt"))
+        self.assertIn("notes.txt", output)
+        self.assertTrue((self.tree / "notes.txt").exists())
+        self.assertIn("feat/sujet", self.branches())
 
     def test_une_worktree_verrouillee(self):
         git(self.main, "worktree", "lock", str(self.tree))
