@@ -1,7 +1,7 @@
 {
   "name": "pins",
   "version": "0.7.0",
-  "description": "Voir les pièces partagées en retard et les avancer, une PR par pièce",
+  "description": "Avancer les pièces partagées, en publier une version, leur signaler un défaut",
   "author": { "name": "Olivier Cots" },
   "repository": "https://github.com/ocots/claude-plugins",
   "license": "MIT"

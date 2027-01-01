@@ -1,21 +1,36 @@
 #!/usr/bin/env python3
-"""Les sous-modules d'un dépôt en retard sur les versions publiées de leur dépôt.
+"""Les pièces partagées : en avancer une dans un dépôt, ou en publier une version.
 
+Dans un dépôt qui s'en sert, ses sous-modules en retard :
   pins list [--json]          chaque sous-module : version épinglée, dernière version
   pins notes CHEMIN [VERSION] ce qui change jusqu'à VERSION (la dernière par défaut)
 
-Une version est un tag vX.Y.Z. Rien n'est modifié. Les sous-modules n'ont pas besoin d'être
-récupérés : les tags et les journaux sont lus dans les dépôts d'origine.
+Dans le dépôt d'une pièce :
+  pins unreleased [--json]    ce qui attend une version, et les numéros possibles
+  pins release VERSION        « Unreleased » devient « VERSION — date » dans CHANGELOG.md
+  pins users [COMPTE/DÉPÔT]   les dépôts GitHub qui l'épinglent, et leur retard (--json ;
+                              --owner COMPTE : ce compte seulement, répétable)
+
+Une version est un tag vX.Y.Z. Seul `release` modifie un fichier. Les sous-modules n'ont pas
+besoin d'être récupérés : les tags et les journaux sont lus dans les dépôts d'origine.
 """
 
 import argparse
+import datetime
 import json
 import re
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 TAG = re.compile(r"v(\d+)\.(\d+)\.(\d+)$")
+WAITING = re.compile(r"^## \[?(?:Unreleased|Non publié)\]?[ \t]*$", re.MULTILINE | re.IGNORECASE)
+OWNERS = "{viewer{login organizations(first:100){nodes{login}}}}"
+REPOSITORIES = """query($owner:String!,$endCursor:String){repositoryOwner(login:$owner){
+repositories(first:50,after:$endCursor,ownerAffiliations:OWNER,isArchived:false){
+pageInfo{hasNextPage endCursor}
+nodes{nameWithOwner submodules(first:100){nodes{path gitUrl subprojectCommitOid}}}}}}"""
 
 
 class Refused(Exception):
@@ -64,9 +79,9 @@ def versions(url):
     return sorted(commits.items(), key=lambda v: number(v[0]))
 
 
-def compare(path, url, pinned):
-    """Où en est un sous-module."""
-    published = versions(url)
+def compare(path, url, pinned, published=None):
+    """Où en est un sous-module. published : ses versions, si on les a déjà."""
+    published = versions(url) if published is None else published
     line = {"path": path, "url": url, "pinned": None, "latest": None, "same-major": None, "step": None}
     if not published:
         return line | {"state": "sans version"}
@@ -89,16 +104,21 @@ def cmd_list(args):
         return print(json.dumps(lines, ensure_ascii=False, indent=2))
     if not lines:
         return print("aucun sous-module")
-    rows = [["chemin", "épinglé", "dernier", "état"]]
-    for l in lines:
+    table(["chemin"], [[l["path"]] for l in lines], lines)
+
+
+def table(names, firsts, lines):
+    """Un tableau : les premières colonnes, puis où en est chaque sous-module."""
+    rows = [[*names, "épinglé", "dernier", "état"]]
+    for first, l in zip(firsts, lines):
         state = l["state"]
         if l["step"]:
             state += f" ({l['step']}"
             if l["step"] == "major" and l["same-major"] != l["pinned"]:
                 state += f" ; {l['same-major']} dans la même majeure"
             state += ")"
-        rows.append([l["path"], l["pinned"] or "—", l["latest"] or "—", state])
-    widths = [max(len(r[i]) for r in rows) for i in range(4)]
+        rows.append([*first, l["pinned"] or "—", l["latest"] or "—", state])
+    widths = [max(len(r[i]) for r in rows) for i in range(len(rows[0]))]
     for row in rows:
         print("  ".join(c.ljust(w) for c, w in zip(row, widths)).rstrip())
 
@@ -135,6 +155,109 @@ def cmd_notes(args):
         print(notes.get(tag, f"## {tag}\n\n(pas de section dans CHANGELOG.md)"), end="\n\n")
 
 
+# --- publier ---------------------------------------------------------------------------
+
+
+def waiting(changelog):
+    """La section « Unreleased » d'un journal : (début du titre, fin du titre, texte), ou None."""
+    title = WAITING.search(changelog)
+    if not title:
+        return None
+    text = re.split(r"^## ", changelog[title.end():], maxsplit=1, flags=re.MULTILINE)[0]
+    return title.start(), title.end(), re.sub(r"^---\s*\Z", "", text, flags=re.MULTILINE).strip()
+
+
+def following(latest):
+    """Les numéros qui peuvent suivre une version."""
+    major, minor, patch = number(latest)
+    return {"major": f"v{major + 1}.0.0", "minor": f"v{major}.{minor + 1}.0", "patch": f"v{major}.{minor}.{patch + 1}"}
+
+
+def cmd_unreleased(args):
+    ref = "origin/main" if git("rev-parse", "-q", "--verify", "refs/remotes/origin/main", ok=(0, 1)) else "HEAD"
+    changelog = git("show", f"{ref}:CHANGELOG.md", ok=(0, 128))
+    if not changelog:
+        raise Refused("pas de CHANGELOG.md")
+    published = versions("origin")
+    latest = published[-1][0] if published else None
+    written = next(iter(sections(changelog)), None)
+    if written and written not in [tag for tag, _ in published]:
+        raise Refused(f"{written} est dans le journal, sans tag : sa publication n'est pas finie")
+    section = waiting(changelog)
+    span = f"{published[-1][1]}..{ref}" if published else ref
+    found = {
+        "latest": latest,
+        "next": following(latest) if latest else None,
+        "notes": section[2] if section else "",
+        "merged": git("log", "--first-parent", "--format=%h %s", span).splitlines(),
+    }
+    if args.json:
+        return print(json.dumps(found, ensure_ascii=False, indent=2))
+    print(f"Dernière version : {latest or 'aucune'}")
+    if latest:
+        print(f"Ensuite : {', '.join(f'{tag} ({step})' for step, tag in found['next'].items())}")
+    print(f"\n{found['notes'] or 'rien sous « Unreleased »'}\n\nFusionné depuis :")
+    print("\n".join(f"  {line}" for line in found["merged"]) or "  rien")
+
+
+def cmd_release(args):
+    file = Path(git("rev-parse", "--show-toplevel").strip()) / "CHANGELOG.md"
+    if not file.exists():
+        raise Refused("pas de CHANGELOG.md")
+    published = versions("origin")
+    if published:
+        allowed = following(published[-1][0])
+        if args.version not in allowed.values():
+            raise Refused(f"après {published[-1][0]}, la version est {allowed['major']}, {allowed['minor']} ou {allowed['patch']}")
+    elif not TAG.match(args.version):
+        raise Refused(f"{args.version} n'est pas de la forme vX.Y.Z")
+    changelog = file.read_text("utf-8")
+    section = waiting(changelog)
+    if not section or not section[2]:
+        raise Refused("rien sous « Unreleased » : pas de version à publier")
+    start, end, _ = section
+    file.write_text(f"{changelog[:start]}## {args.version} — {args.date}{changelog[end:]}", "utf-8")
+    print(f"CHANGELOG.md : {args.version} — {args.date}")
+
+
+def slug(url):
+    """« compte/dépôt » d'une adresse GitHub, en minuscules, ou None."""
+    match = re.search(r"github\.com[:/]+([^/]+/[^/]+?)(?:\.git)?/?$", url)
+    return match and match[1].lower()
+
+
+def gh(*args):
+    try:
+        run = subprocess.run(["gh", *args], capture_output=True, text=True, encoding="utf-8")
+    except FileNotFoundError:
+        raise Refused("gh n'est pas installé")
+    if run.returncode != 0:
+        raise Refused(f"gh : {run.stderr.strip()}")
+    return run.stdout.splitlines()
+
+
+def cmd_users(args):
+    piece = args.repository or slug(git("remote", "get-url", "origin", ok=(0, 2)).strip())
+    if not piece:
+        raise Refused("origin n'est pas sur GitHub : donner le dépôt, COMPTE/DÉPÔT")
+    published = versions(f"https://github.com/{piece}")
+    owners = args.owner or gh("api", "graphql", "-f", f"query={OWNERS}", "-q", ".data.viewer|.login,.organizations.nodes[].login")
+    names, lines = [], []
+    for owner in owners:
+        for line in gh("api", "graphql", "--paginate", "-F", f"owner={owner}", "-f", f"query={REPOSITORIES}",
+                       "-q", ".data.repositoryOwner.repositories.nodes[]"):
+            repository = json.loads(line)
+            for module in repository["submodules"]["nodes"]:
+                if slug(module["gitUrl"]) == piece.lower():
+                    names.append(repository["nameWithOwner"])
+                    lines.append(compare(module["path"], module["gitUrl"], module["subprojectCommitOid"], published))
+    if args.json:
+        return print(json.dumps([{"repository": n, **l} for n, l in zip(names, lines)], ensure_ascii=False, indent=2))
+    if not lines:
+        return print(f"aucun dépôt de {', '.join(owners)} n'épingle {piece}")
+    table(["dépôt", "chemin"], [[n, l["path"]] for n, l in zip(names, lines)], lines)
+
+
 def main():
     parser = argparse.ArgumentParser(
         prog="pins", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -144,9 +267,17 @@ def main():
     notes = sub.add_parser("notes")
     notes.add_argument("path")
     notes.add_argument("version", nargs="?")
+    sub.add_parser("unreleased").add_argument("--json", action="store_true")
+    release = sub.add_parser("release")
+    release.add_argument("version")
+    release.add_argument("--date", type=datetime.date.fromisoformat, default=datetime.date.today())
+    users = sub.add_parser("users")
+    users.add_argument("repository", nargs="?")
+    users.add_argument("--owner", action="append")
+    users.add_argument("--json", action="store_true")
     args = parser.parse_args()
     try:
-        {"list": cmd_list, "notes": cmd_notes}[args.command](args)
+        globals()[f"cmd_{args.command}"](args)
         return 0
     except Refused as error:
         print(f"pins : {error}", file=sys.stderr)

@@ -16,7 +16,7 @@
     {
       "name": "pins",
       "source": "./plugins/pins",
-      "description": "Voir les pièces partagées en retard et les avancer, une PR par pièce"
+      "description": "Avancer les pièces partagées, en publier une version, leur signaler un défaut"
     },
     {
       "name": "issue",
