@@ -1,6 +1,6 @@
 {
   "name": "pins",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Avancer les pièces partagées, en publier une version, leur signaler un défaut",
   "author": { "name": "Olivier Cots" },
   "repository": "https://github.com/ocots/claude-plugins",
