@@ -260,6 +260,16 @@ class Audits(unittest.TestCase):
         self.assertIn("Sans objet : exercises chap:un", self.run_audits("board"))
         self.assertIn("aucun audit n'a d'objet", self.run_audits("next", code=2))
 
+    def test_numerics_is_offered_for_a_chapter_with_data_only(self):
+        self.write("content/un.qmd", "::: {#fig:courbe}\nUne courbe.\n:::\n")
+        self.write("content/figures/courbe.tex", "\\addplot table {courbe.csv};\n")
+        self.write("data/courbe.csv", "x,y\n0,1\n")
+        self.write("code/experiments/courbe.jl", "# écrit data/courbe.csv\n")
+        self.write("audits.toml", 'audits = ["numerics"]\n')
+        self.commit()
+        self.assertEqual(self.units_of("numerics"), ["chap:un"])
+        self.assertIn("data/courbe.csv", self.run_audits("start", "numerics", "chap:un"))
+
     # les fiches
 
     def test_check_accepts_a_complete_record(self):

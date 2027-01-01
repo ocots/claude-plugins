@@ -1,0 +1,5 @@
+\begin{tikzpicture}
+  \begin{loglogaxis}[xlabel={$N$}, ylabel={erreur}]
+    \addplot table[x=N, y=erreur, col sep=comma] {euler.csv};
+  \end{loglogaxis}
+\end{tikzpicture}

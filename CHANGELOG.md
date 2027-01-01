@@ -4,6 +4,10 @@ Une section par version, la plus récente d'abord. La section « Unreleased » r
 
 ## Unreleased
 
+### Ajouté
+
+- **`audits`** : le protocole `numerics` juge les résultats numériques d'un chapitre : le script calcule ce que le texte dit (mêmes paramètres, même critère d'arrêt), chaque valeur se retrouve à la précision affichée, le résultat tient quand on raffine le pas ou la tolérance, une autre méthode donne la même chose, la conclusion n'en dit pas plus. Il part de `./build data --check`, lancé par `/audits:next`. Un chapitre n'est proposé que s'il a des données (#18).
+
 ### Modifié
 
 - **`audits`** : les contre-exemples confirmés et les contrôles qui resserviront ne se perdent plus avec le dossier temporaire. L'auditeur et le contradicteur rendent le chemin de leur programme avec chaque point ; `/audits:next` lance avant l'audit les scripts de l'unité (un échec est un point), puis, dans un dépôt qui a `code/checks/`, écrit les scripts au propre dans un commit à part, et la fiche a une ligne « Scripts ». `/audits:fix` relance ceux des énoncés corrigés. Le contradicteur ne lit ni le programme de l'auditeur ni les scripts du dépôt (#30).

@@ -4,8 +4,8 @@ qu'il trouve. Lance Claude pour de vrai : quelques minutes, donc à la main, pas
 
 Usage : python3 bin/trial PROTOCOLE [--keep DOSSIER]
 
-Le texte et la réponse sont dans tests/trials/PROTOCOLE/ ; seul le texte est copié dans le
-dépôt temporaire où l'audit a lieu.
+Le texte et la réponse sont dans tests/trials/PROTOCOLE/ ; seuls le texte, `code/` et `data/`
+sont copiés dans le dépôt temporaire où l'audit a lieu.
 """
 
 import argparse
@@ -45,6 +45,9 @@ def main():
     repo = args.keep or Path(tempfile.mkdtemp(prefix="trial-"))
     repo.mkdir(parents=True, exist_ok=True)
     shutil.copytree(trial / "content", repo / "content")
+    for folder in ("code", "data"):
+        if (trial / folder).exists():
+            shutil.copytree(trial / folder, repo / folder)
     rules = trial / "rules.md"
     if rules.exists():
         shutil.copy(rules, repo)
