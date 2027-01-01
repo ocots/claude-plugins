@@ -21,6 +21,4 @@ Les règles du dépôt font foi (`AGENTS.md`, `RULES.md`, et `plan-template.md` 
 5. **Vérifier** : toutes les vérifications du dépôt, sur le dernier commit. Une CI rouge s'explique avant de continuer.
 6. **Marquer la PR prête à relire**, et dire à l'auteur, en quelques lignes : ce que la fusion change, ce qu'il faut regarder en premier, ce qui reste.
 
-Ne pas fusionner, sauf si l'auteur l'a demandé pour cette PR.
-
-Après la fusion, s'il le demande : retirer la worktree et la branche locale, seulement si tout est poussé et que rien n'y traîne.
+Ne pas fusionner : c'est `/issue:merge`, quand l'auteur le demande pour cette PR.

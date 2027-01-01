@@ -13,6 +13,7 @@ Les plugins [Claude Code](https://code.claude.com/docs/en/plugins) de l'auteur, 
 | | `/pins:bump` | avance une pièce, adapte le dépôt, vérifie, ouvre une PR en brouillon |
 | `issue` | `/issue:take` | prend une issue : lecture, plan, travail, PR en brouillon |
 | | `/issue:land` | range une PR avant sa fusion |
+| | `/issue:merge` | fusionne une PR, met `main` à jour, retire la worktree et la branche |
 
 Les commandes se déclenchent aussi en le disant : « on coupe », « on reprend », « fais le prochain audit ».
 
