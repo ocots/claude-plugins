@@ -2,6 +2,15 @@
 
 Une section par version, la plus récente d'abord. La section « Unreleased » reçoit les changements des PR ; elle devient `## vX.Y.Z — AAAA-MM-JJ` dans la PR qui publie la version, et la fusion de cette PR pose le tag.
 
+## Unreleased
+
+### Ajouté
+
+- **`pins`** : `/pins:release` publie une version d'une pièce : le numéro et sa raison, la PR de version, puis les dépôts en retard. Le script a pour cela `pins unreleased`, `pins release` et `pins users` (#25).
+- **`pins`** : `/pins:report` signale un défaut d'une pièce par une issue dans son dépôt, tout de suite ; le dépôt qui l'a rencontré ne garde que le contournement (#25).
+
+---
+
 ## v0.7.0 — 2027-01-01
 
 ### Ajouté

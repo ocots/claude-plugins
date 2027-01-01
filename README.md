@@ -11,6 +11,8 @@ Les plugins [Claude Code](https://code.claude.com/docs/en/plugins) de l'auteur, 
 | | `/audits:fix` | traite les points d'un audit, un par un, avec l'auteur |
 | `pins` | `/pins:check` | montre les pièces partagées (sous-modules) en retard, et ce que chaque avancée changerait |
 | | `/pins:bump` | avance une pièce, adapte le dépôt, vérifie, ouvre une PR en brouillon |
+| | `/pins:release` | depuis une pièce : propose le numéro, ouvre la PR de version, puis dit quels dépôts sont en retard |
+| | `/pins:report` | signale un défaut d'une pièce par une issue dans son dépôt |
 | `issue` | `/issue:take` | prend une issue : lecture, plan, travail, PR en brouillon |
 | | `/issue:land` | range une PR avant sa fusion |
 | | `/issue:merge` | fusionne une PR, met `main` à jour, retire la worktree et la branche |
