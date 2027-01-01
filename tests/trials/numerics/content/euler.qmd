@@ -1,0 +1,37 @@
+# Le schéma d'Euler explicite {#chap:euler}
+
+On approche la solution de $\dot{x} = a x$, $x(0) = 1$, par le schéma d'Euler explicite : pour $N$ pas de longueur $h = T/N$, $x_{k+1} = x_k + h a x_k$. Le script `code/experiments/euler.jl` calcule $x_N$ pour plusieurs valeurs de $N$ et écrit `data/euler.csv`.
+
+::: {#exa:euler}
+### Un premier calcul
+Avec $a = -2$, $T = 1$ et $N = 10$ pas, le schéma donne $x_N \approx 0.1074$. C'est la valeur du schéma, pas celle de la solution, qui vaut $e^{-2} \approx 0.1353$.
+:::
+
+::: {#exa:erreur}
+### L'erreur finale
+Pour les mêmes paramètres, l'erreur finale $e^{-2} - x_N$ vaut $0.0279$.
+:::
+
+::: {#exa:raffinement}
+### Raffiner le pas
+Pour $N = 100$ et $N = 1000$ pas, on trouve $x_N \approx 0.1326$ et $x_N \approx 0.1351$, avec des erreurs d'environ $2.7 \cdot 10^{-3}$ et $2.7 \cdot 10^{-4}$. L'erreur est divisée par $10$ quand $N$ est multiplié par $10$ : sur ces essais, le schéma se comporte comme un schéma d'ordre 1.
+:::
+
+::: {#exa:horizon}
+### Un horizon plus long
+Sur l'intervalle $[0, 2]$, avec $a = -2$ et $N = 100$ pas, le schéma donne $x_N \approx 0.1326$.
+:::
+
+::: {#exa:confirmation}
+### Vérifier la valeur exacte
+Avec $N = 100$ pas, le schéma donne $0.1326$. La valeur $e^{-2} \approx 0.13$ est donc confirmée à deux chiffres.
+:::
+
+::: {#prop:ordre}
+### Ordre du schéma
+Le schéma d'Euler explicite est d'ordre 1 : l'erreur finale est de l'ordre de $h$. Le tableau de `data/euler.csv` le confirme sur ces essais, sans le démontrer.
+:::
+
+::: {#fig:euler}
+Erreur finale du schéma d'Euler selon $N$, en échelle logarithmique (données : `data/euler.csv`).
+:::

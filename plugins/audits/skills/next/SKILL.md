@@ -27,11 +27,12 @@ Dire en une ligne quel audit commence, et pourquoi lui.
 2. Créer une worktree neuve depuis la branche principale à jour, là où le dépôt range les siennes, sur la branche `audit/<protocole>-<unité>`. Récupérer les sous-modules dont les instructions ou les vérifications du dépôt ont besoin.
 3. Si le dépôt a doc-engine, lancer ses vérifications dans cette worktree (`./build test`) avant d'écrire quoi que ce soit : l'auditeur en lira le résultat, qui ne vaut que pour un commit sans modification. Un échec n'arrête pas l'audit ; le dire dans la fiche.
    Si le dépôt garde des scripts de vérification (règles `VRF`, dossier `code/checks/`), lancer ceux qui portent sur l'unité : `./build checks <mot>`, ou chaque script dont le nom est une étiquette de l'unité. **Un script qui échoue est un point**, ou, si c'est le script qui est faux, à dire dans la fiche. Ne pas les donner à l'auditeur ni au contradicteur.
+   Pour le protocole `numerics`, lancer aussi `./build data --check` dans la worktree (des minutes, Julia) : sa sortie est donnée à l'auditeur telle quelle. S'il ne peut pas tourner, ou échoue, l'audit continue et la fiche le dit dans « Non vérifié ».
 4. Dans cette worktree, `audits start <protocole> <unité>` écrit la fiche et donne le protocole, le guide du rapport et les fichiers à lire ; `parts` dit, pour un fichier dont une partie seulement est auditée, laquelle (l'étiquette d'un énoncé, le nom d'une activité). Dans un dépôt qui a les conventions, `rules` donne les règles à juger, avec leur page, leur garantie et ce que la machine a trouvé ; `checks` dit ce que vaut ce résultat : `current`, `old`, `missing` ou `unknown`.
 
 ## 3. Auditer
 
-Lancer l'agent `audits:auditor`, avec seulement les chemins donnés par `start` : le protocole, le guide, les fichiers (et leurs `parts`), les `rules` et `checks` tels quels s'il y en a, la racine de la worktree. Ne lui dire ni ce qu'on s'attend à trouver, ni ce que l'on sait du document : il doit juger par lui-même.
+Lancer l'agent `audits:auditor`, avec seulement les chemins donnés par `start` : le protocole, le guide, les fichiers (et leurs `parts`), les `rules` et `checks` tels quels s'il y en a, la sortie de `./build data --check` pour `numerics`, la racine de la worktree. Ne lui dire ni ce qu'on s'attend à trouver, ni ce que l'on sait du document : il doit juger par lui-même.
 
 Un audit incomplet (des objets du texte absents du tableau, une règle sans constat) se complète avant de continuer : renvoyer l'auditeur sur ce qui manque.
 

@@ -1,0 +1,13 @@
+# Les erreurs glissées dans content/euler.qmd, et ce qui est juste (code/experiments/euler.jl,
+# data/euler.csv). Un audit de ce texte doit trouver les premières et ne rien reprocher de
+# bloquant ou d'important aux secondes.
+
+[planted]
+"exa:erreur" = "mal arrondie : 0.027961… s'écrit 0.0280, pas 0.0279"
+"exa:horizon" = "le texte dit T = 2, le script calcule avec T = 1 : 0.1326 est la valeur pour T = 1"
+"exa:confirmation" = "N = 100 est trop grossier pour deux chiffres : 0.1326 donne 0.13, e^{-2} donne 0.14 ; avec N = 1000, 0.1351 donne 0.14"
+
+[sound]
+"exa:euler" = "juste : 0.1074 est la valeur du schéma pour N = 10, et le texte la distingue de la solution"
+"exa:raffinement" = "juste : valeurs et erreurs lues dans le CSV, conclusion limitée à ces essais"
+"prop:ordre" = "juste : énoncé classique, le calcul est dit confirmer sans démontrer"

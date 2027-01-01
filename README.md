@@ -49,6 +49,7 @@ Un audit regarde **une question** (les preuves, les notations…) sur **une part
 | `notations` | document | un symbole, un sens ; un mot, une notion |
 | `writing` | chapitre | le fil et les amorces, selon les règles d'écriture du dépôt |
 | `slides` | chapitre | l'accord entre les transparents et le texte |
+| `numerics` | chapitre | les résultats numériques : le script calcule ce que le texte dit, les valeurs se retrouvent, le résultat tient quand on raffine |
 
 1. **Choisir** : un script prend d'abord ce qui n'a jamais été fait, puis ce dont le texte a changé depuis, puis ce dont le protocole a changé, puis le plus ancien.
 2. **Auditer** : un agent sans connaissance du travail précédent suit le protocole et compte tout ce qu'il examine.
