@@ -35,7 +35,7 @@ Après chaque correction, `audits set <fiche> <n> fixed` (ou `rejected`, `deferr
 
 ## 4. Vérifier
 
-1. Lancer les vérifications du dépôt.
+1. Lancer les vérifications du dépôt, puis, s'il garde des scripts de vérification (`code/checks/`), ceux des énoncés corrigés. Un script que la correction rend faux se met à jour avec elle, dans le même commit ; s'il échoue pour une autre raison, la correction est à revoir.
 2. Faire relire les passages corrigés par l'agent `audits:challenger` : chaque correction règle-t-elle le point, sans rien casser autour ?
 3. Quand plus aucun point n'est ouvert et que la relecture est bonne, `audits seal <fiche>` : l'audit vaut alors pour le texte corrigé. Si le texte a changé autrement qu'avec ces corrections, ne pas sceller : l'audit sera refait.
 4. `audits check <fiche>`, committer, pousser.

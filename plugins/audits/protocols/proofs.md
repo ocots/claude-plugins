@@ -29,7 +29,7 @@ Pas ici : les exercices et leurs corrigés (`exercises`), le style, le choix des
    - la régularité dont on a besoin et celle que l'on a ;
    - une démonstration qui suppose ce qu'elle montre, ou qui ne traite qu'un des cas ;
    - « de même », « on vérifie que », « clairement » : le vérifier.
-4. **Contrôler par le calcul** tout ce qui s'y prête, avec un court programme hors du dépôt : une valeur, un gradient contre des différences finies, une solution contre une intégration numérique, une inégalité sur des tirages. Un calcul qui confirme ne prouve pas ; un calcul qui contredit se refait avant de conclure.
+4. **Contrôler par le calcul** tout ce qui s'y prête, avec un court programme hors du dépôt (son chemin va avec le point) : une valeur, un gradient contre des différences finies, une solution contre une intégration numérique, une inégalité sur des tirages. Un calcul qui confirme ne prouve pas ; un calcul qui contredit se refait avant de conclure.
 5. **Un énoncé admis** se dit admis, avec une référence. Sinon, c'est un point.
 
 ## Niveaux
