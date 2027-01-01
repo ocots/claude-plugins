@@ -2,6 +2,12 @@
 
 Une section par version, la plus récente d'abord. La section « Unreleased » reçoit les changements des PR ; elle devient `## vX.Y.Z — AAAA-MM-JJ` dans la PR qui publie la version, et la fusion de cette PR pose le tag.
 
+## Unreleased
+
+### Ajouté
+
+- **`issue`** : `/issue:merge` fusionne une PR à la demande de l'auteur, met `main` à jour en local, puis retire la worktree et la branche. Le script `tidy` garde tout ce qui n'est pas fusionné, et montre les fichiers ignorés avant de les supprimer. `/issue:land` ne parle plus de la fusion (#31).
+
 ---
 
 ## v0.6.0 — 2026-12-31

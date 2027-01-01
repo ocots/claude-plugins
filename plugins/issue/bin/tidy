@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+"""Après la fusion d'une PR : met la branche principale à jour, puis retire la worktree et la
+branche locale de cette PR, si rien ne s'y perd.
+
+  tidy BRANCHE COMMIT [--delete-ignored]
+
+COMMIT est le dernier commit de la PR fusionnée (`headRefOid` de `gh pr view`) : ce que la
+branche locale a de plus n'est pas fusionné, et la fait garder. Tout est contrôlé avant le
+premier retrait. Un fichier ignoré que l'on ne sait pas reconstruire fait garder la worktree,
+sauf avec --delete-ignored. Les autres worktrees ne sont pas touchées.
+
+Sort 0 si tout est rangé, 1 si quelque chose est gardé (la raison est dite), 2 pour un mauvais appel.
+"""
+
+import argparse
+import fnmatch
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+# ce qu'un outil refait : un dossier de ce nom, avec tout ce qu'il contient, ou un fichier
+REBUILT = ["out", "_site*", "_review*", "site_libs", ".quarto", ".lake", ".venv", "node_modules",
+           "__pycache__", ".pytest_cache", ".ruff_cache", ".mypy_cache", "*.pyc", ".DS_Store"]
+
+
+class Kept(Exception):
+    """Une raison de ne pas toucher à quelque chose."""
+
+
+def run(folder, *args):
+    return subprocess.run(["git", "-C", str(folder), *args], capture_output=True, text=True,
+                          encoding="utf-8", errors="surrogateescape")
+
+
+def git(folder, *args):
+    done = run(folder, *args)
+    if done.returncode != 0:
+        raise Kept(f"git {' '.join(args)} : {done.stderr.strip()}")
+    return done.stdout
+
+
+def worktrees(folder):
+    """[(dossier, branche ou None, verrouillée)], le dossier principal d'abord."""
+    found = []
+    for block in git(folder, "worktree", "list", "--porcelain").strip().split("\n\n"):
+        fields = dict((line.split(" ", 1) + [""])[:2] for line in block.splitlines())
+        branch = fields.get("branch", "").removeprefix("refs/heads/") or None
+        found.append((Path(fields["worktree"]), branch, "locked" in fields))
+    return found
+
+
+def main_branch(main):
+    head = run(main, "symbolic-ref", "--short", "refs/remotes/origin/HEAD").stdout.strip()
+    return head.removeprefix("origin/") or "main"
+
+
+def update(main, current, base):
+    """Avance la branche principale, sans commit de fusion, et ses sous-modules."""
+    if current != base:
+        raise Kept(f"{main} est sur {current or 'un commit détaché'}, pas sur {base}")
+    if git(main, "status", "--porcelain", "--untracked-files=no"):
+        raise Kept(f"{main} a des modifications en cours")
+    before = git(main, "rev-parse", "HEAD")
+    git(main, "merge", "--ff-only", "-q", f"origin/{base}")
+    if before == git(main, "rev-parse", "HEAD"):
+        print(f"{base} : déjà à jour")
+        return
+    git(main, "submodule", "update", "--init", "--recursive", "-q")
+    print(f"{base} : mise à jour, {git(main, 'log', '-1', '--format=%h %s').strip()}")
+
+
+def check_merged(main, branch, commit):
+    """Tous les commits de la branche locale sont dans la PR fusionnée."""
+    if run(main, "cat-file", "-e", f"{commit}^{{commit}}").returncode != 0:
+        git(main, "fetch", "-q", "origin", commit)
+    if run(main, "merge-base", "--is-ancestor", f"refs/heads/{branch}", commit).returncode != 0:
+        raise Kept(f"{branch} a des commits qui ne sont pas dans la PR fusionnée ({commit[:9]})")
+
+
+def submodules(tree):
+    """Les sous-modules récupérés dans cette worktree, à toute profondeur."""
+    paths = git(tree, "submodule", "foreach", "--recursive", "-q", 'printf "%s\\n" "$PWD"')
+    return [Path(path) for path in paths.splitlines()]
+
+
+def check_nothing_pending(tree):
+    changes = git(tree, "status", "--porcelain", "--untracked-files=all", "--ignore-submodules=none")
+    if changes:
+        raise Kept(f"{tree} a des fichiers non committés :\n{changes.rstrip()}")
+    # le dépôt d'un sous-module disparaît avec la worktree : ses commits et ses stash aussi
+    for sub in submodules(tree):
+        if git(sub, "log", "--format=%h", "HEAD", "--branches", "--not", "--remotes", "--tags"):
+            raise Kept(f"{sub} a des commits non poussés")
+        if git(sub, "stash", "list"):
+            raise Kept(f"{sub} a des modifications mises de côté (git stash)")
+
+
+def not_rebuilt(tree):
+    """Les fichiers ignorés qu'aucun outil connu ne refait, sous-modules compris."""
+    found = []
+    for folder in [tree, *submodules(tree)]:
+        listed = git(folder, "status", "--porcelain", "-z", "--ignored=matching",
+                     "--untracked-files=all")
+        for entry in listed.split("\0"):
+            if entry.startswith("!! "):
+                path = entry[3:]
+                if not rebuilt(path):
+                    shown = str((folder / path).relative_to(tree))
+                    found.append(shown + "/" if path.endswith("/") else shown)
+    return found
+
+
+def rebuilt(path):
+    """Ce chemin est-il, ou est-il dans, ce qu'un outil refait ?"""
+    return any(fnmatch.fnmatch(part, name) for part in Path(path).parts for name in REBUILT)
+
+
+def remove_tree(main, folder):
+    """Retire la worktree. Un autre programme peut y écrire pendant la suppression (le Finder et
+    son .DS_Store) : git l'oublie alors, mais échoue et laisse le dossier."""
+    # --force : git refuse sinon une worktree qui a des sous-modules ou des fichiers ignorés
+    done = run(main, "worktree", "remove", "--force", str(folder))
+    if done.returncode == 0:
+        return
+    if any(tree[0] == folder for tree in worktrees(main)):
+        raise Kept(f"{folder} : {done.stderr.strip()}")
+    left = [str(f.relative_to(folder)) for f in sorted(folder.rglob("*"))
+            if f.is_symlink() or not f.is_dir()]
+    other = [path for path in left if not rebuilt(path)]
+    if other:
+        raise Kept(f"{folder} n'est plus une worktree, mais il y reste des fichiers :\n"
+                   + "\n".join(f"  {path}" for path in other))
+    if folder.exists():
+        shutil.rmtree(folder)
+
+
+def remove(main, trees, branch, base, commit, delete_ignored):
+    if branch == base:
+        raise Kept(f"{branch} est la branche principale")
+    if run(main, "rev-parse", "-q", "--verify", f"refs/heads/{branch}").returncode != 0:
+        print(f"{branch} : pas de branche locale, rien à retirer")
+        return
+    check_merged(main, branch, commit)
+    tree = next((t for t in trees if t[1] == branch), None)
+    if tree and tree[0] == main:
+        raise Kept(f"{branch} est la branche du dossier principal, {main}")
+    if tree:
+        folder, _, locked = tree
+        if locked:
+            raise Kept(f"{folder} est verrouillée (git worktree lock)")
+        if Path.cwd().resolve().is_relative_to(folder.resolve()):
+            raise Kept(f"la commande est lancée depuis {folder} : la relancer depuis {main}")
+        check_nothing_pending(folder)
+        ignored = not_rebuilt(folder)
+        if ignored and not delete_ignored:
+            raise Kept(f"{folder} a des fichiers ignorés par git, à regarder avant de les supprimer "
+                       "(--delete-ignored) :\n" + "\n".join(f"  {path}" for path in ignored))
+        remove_tree(main, folder)
+        print(f"worktree retirée : {folder}")
+    git(main, "branch", "-q", "-D", branch)  # -d refuse après un squash ; contrôlé plus haut
+    print(f"branche locale retirée : {branch}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("branch", metavar="BRANCHE")
+    parser.add_argument("commit", metavar="COMMIT")
+    parser.add_argument("--delete-ignored", action="store_true",
+                        help="supprimer aussi les fichiers ignorés que l'on ne sait pas reconstruire")
+    args = parser.parse_args()
+    kept = 0
+    try:
+        trees = worktrees(os.getcwd())
+        root, current, _ = trees[0]
+        base = main_branch(root)
+        git(root, "fetch", "-q", "--prune", "origin")
+    except Kept as reason:
+        print(f"rien n'est fait : {reason}", file=sys.stderr)
+        return 1
+    for action in (lambda: update(root, current, base),
+                   lambda: remove(root, trees, args.branch, base, args.commit, args.delete_ignored)):
+        try:
+            action()
+        except Kept as reason:
+            print(f"gardé : {reason}", file=sys.stderr)
+            kept = 1
+    return kept
+
+
+if __name__ == "__main__":
+    sys.exit(main())
