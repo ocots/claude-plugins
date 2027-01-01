@@ -28,7 +28,20 @@ state = "open"
 
 - `level` : `blocking`, `important` ou `minor`, au sens du protocole.
 - `where` : l'étiquette de l'objet, qui survit aux changements de lignes ; sinon, la section. Un point qui oppose plusieurs endroits les nomme tous : `"def:pas, sec:convergence"`.
+- `machine = true`, avant `state` : un programme aurait pu trouver ce point à coup sûr. C'est une idée de vérification pour le moteur. Sinon, ne rien mettre.
 - `state` : `open` ; l'auteur en décide ensuite (`fixed`, `rejected`, `deferred`).
+
+Quand le dépôt a les règles des conventions, `audits start` écrit aussi `conventions` (leur version, à ne pas changer) et une ligne par règle du protocole, à remplir :
+
+```toml
+[rules]
+P2 = "judged"
+C5 = "machine"
+```
+
+- `machine` : la machine l'a vérifiée en entier, sur ce texte ;
+- `judged` : l'auditeur l'a jugée, en tout ou en partie, même si rien ici ne la concerne ;
+- `unverified` : ni l'un ni l'autre ; la raison va dans « Non vérifié ».
 
 ## Le texte
 

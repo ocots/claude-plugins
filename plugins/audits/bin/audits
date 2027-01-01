@@ -13,6 +13,9 @@
 `board`, `next` et `units` lisent la branche principale (origin/main, sinon l'état de HEAD), ou le
 dossier de travail avec --worktree. `--json` : une sortie pour un programme.
 
+Dans un dépôt qui a les règles des conventions (conventions/regles.json), `start` donne aussi
+celles que le protocole juge, et ce que `./build test` a trouvé pour elles (checks.json).
+
 L'ordre : jamais fait, puis texte modifié depuis, puis protocole changé, puis le plus ancien.
 Rien n'est tenu à la main : l'état se calcule des fiches de .agents/audits/ et des sources.
 """
@@ -34,9 +37,13 @@ SETTINGS = "audits.toml"
 STRUCTURE = "content/structure.toml"
 ACTIVITIES = "content/activities.toml"
 PAGES = "render/activites"
+CONVENTIONS = "conventions"
+RULES = "regles.json"
+CHECKS = "out/internal/checks.json"
 READS = ("text", "slides", "figures", "data")
 LEVELS = ("blocking", "important", "minor")
 STATES = ("open", "fixed", "rejected", "deferred")
+VERDICTS = ("machine", "judged", "unverified")
 RANKS = ("never", "text", "protocol", "done")
 WORDS = {
     "never": "jamais fait",
@@ -394,6 +401,85 @@ def fingerprint(tree, files):
     return digest.hexdigest()[:16]
 
 
+# --- les règles et ce que la machine a vérifié ------------------------------------------
+
+
+def rulebook(text):
+    """Les règles d'un regles.json (ocourses/conventions), par identifiant."""
+    data = json.loads(text)
+    if data.get("format") != 1:
+        raise Refused(f"{CONVENTIONS}/{RULES} : format {data.get('format')}, que ce plugin ne sait pas lire")
+    return data["regles"]
+
+
+def rules(tree, protocol, files):
+    """Les règles du dépôt que ce protocole juge, par identifiant ; {} sans conventions. Le
+    protocole les nomme une par une (P3) ou par famille (P)."""
+    wanted = protocol.get("rules", [])
+    text = tree.read(f"{CONVENTIONS}/{RULES}") if wanted else None
+    if text is None:
+        folder = tree.root / CONVENTIONS
+        if wanted and CONVENTIONS in tree.submodules() and not (folder.is_dir() and any(folder.iterdir())):
+            raise Refused(f"les conventions ne sont pas récupérées : git submodule update --init {CONVENTIONS}")
+        return {}
+    latex = any(f.endswith(".tex") for f in files)
+    return {name: rule for name, rule in rulebook(text).items()
+            if {name, re.sub(r"\d+$", "", name)} & set(wanted) and (latex or rule["cours"] != "latex")}
+
+
+def checks(tree, files):
+    """Ce que ./build test (doc-engine, docs/checks.md) a trouvé dans ces fichiers : l'état du
+    résultat, puis les vérifications de chaque règle. Un constat sans fichier est gardé."""
+    text = tree.read(CHECKS)
+    if text is None:
+        return "missing", {}
+    data = json.loads(text)
+    if data.get("format") != 1:
+        return "unknown", {}
+    here = git(tree.root, "rev-parse", "HEAD").strip()
+    paths, found = {f.partition("#")[0] for f in files}, {}
+    for check in data["checks"]:
+        if check["rule"]:
+            kept = [f for f in check["findings"] if f.get("file") is None or f["file"] in paths]
+            ignored = [i for i in check.get("ignored", []) if i["file"] in paths]
+            found.setdefault(check["rule"], []).append({**check, "findings": kept, "ignored": ignored})
+    return "current" if data["commit"] == here and data["modified"] is False else "old", found
+
+
+def rule_text(root, commit, name):
+    """Le texte d'une règle dans une version des conventions, None si elle n'y est pas."""
+    def show(path):
+        return git(root / CONVENTIONS, "show", f"{commit}:{path}", ok=(0, 128))
+
+    rule = rulebook(show(RULES) or '{"format": 1, "regles": {}}').get(name)
+    kept, depth, fence = [], 0, False
+    for line in (rule and show(rule["page"]) or "").splitlines():
+        fence ^= line.lstrip().startswith("```")
+        title = None if fence else re.match(r"(#+) +(\S+)", line)
+        if title and depth and len(title[1]) <= depth:
+            break
+        if title and title[2] == name:
+            depth = len(title[1])
+        if depth:
+            kept.append(line)
+    return " ".join(" ".join(kept).split()) or None
+
+
+def changed(tree, record):
+    """Les règles d'une fiche dont le texte a changé depuis ; None quand ce clone n'a pas les
+    deux versions des conventions."""
+    before = record.get("conventions")
+    if not before:
+        return []
+    now = tree.commit(CONVENTIONS) if CONVENTIONS in tree.submodules() else None
+    if now == before:
+        return []
+    for commit in (before, now):
+        if not commit or git(tree.root / CONVENTIONS, "cat-file", "-e", commit, ok=(0, 1, 128)) is None:
+            return None
+    return [n for n in record.get("rules", {}) if rule_text(tree.root, before, n) != rule_text(tree.root, now, n)]
+
+
 # --- le registre -----------------------------------------------------------------------
 
 
@@ -429,9 +515,11 @@ def state(tree, empty=None):
     for order, task in enumerate(tasks(tree, empty)):
         key = (task["audit"], task["unit"])
         record = last.get(key)
-        line = {**task, "state": "never", "date": None, "record": None, "open": 0, "order": order}
+        line = {**task, "state": "never", "date": None, "record": None, "open": 0, "order": order,
+                "rules-changed": []}
         if record:
             line["date"], line["record"] = str(record["date"]), record["path"]
+            line["rules-changed"] = changed(tree, record)
             line["open"] = sum(f["state"] == "open" for f in record.get("finding", []))
             seen = (record["fingerprint"], record.get("fingerprint-after"))
             if fingerprint(tree, task["files"]) not in seen:
@@ -455,6 +543,9 @@ def problems(path, text):
             found.append(f"{key} manque")
     if head.get("checked") == 0:
         found.append("checked vaut 0 : rien n'a été examiné, ou la fiche n'est pas finie")
+    for name, verdict in head.get("rules", {}).items():
+        if verdict not in VERDICTS:
+            found.append(f"règle {name} : dire {', '.join(VERDICTS)}")
     ids = []
     for finding in head.get("finding", []):
         name = f"point {finding.get('id')}"
@@ -463,6 +554,8 @@ def problems(path, text):
             found.append(f"{name} : level est {', '.join(LEVELS)}")
         if finding.get("state") not in STATES:
             found.append(f"{name} : state est {', '.join(STATES)}")
+        if not isinstance(finding.get("machine", False), bool):
+            found.append(f"{name} : machine est true ou false")
         for key in ("where", "title"):
             if not finding.get(key):
                 found.append(f"{name} : {key} manque")
@@ -499,6 +592,12 @@ def cmd_board(tree, args):
     free = next((l for l in board if not l["branch"]), None)
     if free:
         print(f"Prochain : {free['audit']} {free['unit']} ({WORDS[free['state']]})")
+    done = [l for l in board if l["state"] == "done"]
+    again = [f"{l['audit']} {l['unit']} ({', '.join(l['rules-changed'])})" for l in done if l["rules-changed"]]
+    if again:
+        print(f"Règles changées depuis l'audit : {' ; '.join(again)}")
+    if any(l["rules-changed"] is None for l in done):
+        print(f"Règles non comparées : ce clone n'a pas les versions de {CONVENTIONS}/ (git submodule update --init)")
     if empty:
         print(f"Sans objet : {', '.join(f'{audit} {unit}' for audit, unit in empty)}")
 
@@ -535,6 +634,10 @@ def cmd_start(tree, args):
     task = next((t for t in todo if t["unit"] == unit), None)
     if not task:
         raise Refused(f"quelle unité ? {', '.join(t['unit'] for t in todo)}")
+    protocol = protocols()[args.protocol]
+    judged = rules(tree, protocol, task["files"])
+    fresh, results = checks(tree, task["files"]) if judged else (None, {})
+    pinned = tree.commit(CONVENTIONS) if judged and CONVENTIONS in tree.submodules() else None
     slug = re.sub(r"[^a-z0-9]+", "-", unit.split(":")[-1].lower()).strip("-")
     base = f"{args.date}-{args.protocol}-{slug}"
     folder = tree.root / RECORDS
@@ -546,7 +649,10 @@ def cmd_start(tree, args):
     file.write_text(
         f'+++\naudit = "{args.protocol}"\nunit = "{unit}"\ndate = {args.date}\n'
         f'commit = "{commit}"\nprotocol = {task["protocol"]}\nmodel = ""\n'
-        f'fingerprint = "{fingerprint(tree, task["files"])}"\nchecked = 0\n+++\n\n'
+        f'fingerprint = "{fingerprint(tree, task["files"])}"\nchecked = 0\n'
+        + (f'conventions = "{pinned}"\n' if pinned else "")
+        + ("\n[rules]\n" + "".join(f'{name} = ""\n' for name in judged) if judged else "")
+        + "+++\n\n"
         f"# {args.protocol} — {unit}\n\nÀ COMPLÉTER\n",
         "utf-8",
     )
@@ -556,14 +662,21 @@ def cmd_start(tree, args):
     for path, _, label in (f.partition("#") for f in files):
         if label and path not in files:
             parts.setdefault(str(tree.root / path), []).append(label)
-    print(json.dumps({
+    out = {
         "record": str(file),
         "branch": f"audit/{args.protocol}-{slug}",
-        "protocol": protocols()[args.protocol]["path"],
+        "protocol": protocol["path"],
         "report": str(root / "report.md"),
         "files": unique(str(tree.root / f.partition("#")[0]) for f in files),
         "parts": parts,
-    }, ensure_ascii=False, indent=2))
+    }
+    if judged:
+        out["checks"] = {"state": fresh, "file": str(tree.root / CHECKS)}
+        out["rules"] = [{
+            "id": name, "title": rule["titre"], "page": f"{tree.root / CONVENTIONS / rule['page']}#{rule['ancre']}",
+            "guarantee": rule["garanties"], "checks": results.get(name, []),
+        } for name, rule in judged.items()]
+    print(json.dumps(out, ensure_ascii=False, indent=2))
 
 
 def cmd_check(tree, args):
@@ -660,6 +773,9 @@ def main(argv=None):
         return globals()[f"cmd_{args.command}"](Tree(root, ref), args) or 0
     except Refused as error:
         print(f"audits : {error}", file=sys.stderr)
+        return 2
+    except json.JSONDecodeError as error:
+        print(f"audits : un fichier JSON du dépôt est illisible ({error})", file=sys.stderr)
         return 2
     except FileNotFoundError as error:
         print(f"audits : {error.filename} n'existe pas", file=sys.stderr)

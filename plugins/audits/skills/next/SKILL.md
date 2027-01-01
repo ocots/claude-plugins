@@ -25,13 +25,14 @@ Dire en une ligne quel audit commence, et pourquoi lui.
 
 1. Lire les instructions du dépôt (`AGENTS.md`).
 2. Créer une worktree neuve depuis la branche principale à jour, là où le dépôt range les siennes, sur la branche `audit/<protocole>-<unité>`. Récupérer les sous-modules dont les instructions ou les vérifications du dépôt ont besoin.
-3. Dans cette worktree, `audits start <protocole> <unité>` écrit la fiche et donne le protocole, le guide du rapport et les fichiers à lire ; `parts` dit, pour un fichier dont une partie seulement est auditée, laquelle (l'étiquette d'un énoncé, le nom d'une activité).
+3. Si le dépôt a doc-engine, lancer ses vérifications dans cette worktree (`./build test`) avant d'écrire quoi que ce soit : l'auditeur en lira le résultat, qui ne vaut que pour un commit sans modification. Un échec n'arrête pas l'audit ; le dire dans la fiche.
+4. Dans cette worktree, `audits start <protocole> <unité>` écrit la fiche et donne le protocole, le guide du rapport et les fichiers à lire ; `parts` dit, pour un fichier dont une partie seulement est auditée, laquelle (l'étiquette d'un énoncé, le nom d'une activité). Dans un dépôt qui a les conventions, `rules` donne les règles à juger, avec leur page, leur garantie et ce que la machine a trouvé ; `checks` dit ce que vaut ce résultat : `current`, `old`, `missing` ou `unknown`.
 
 ## 3. Auditer
 
-Lancer l'agent `audits:auditor`, avec seulement les chemins donnés par `start` : le protocole, le guide, les fichiers (et leurs `parts`), la racine de la worktree. Ne lui dire ni ce qu'on s'attend à trouver, ni ce que l'on sait du document : il doit juger par lui-même.
+Lancer l'agent `audits:auditor`, avec seulement les chemins donnés par `start` : le protocole, le guide, les fichiers (et leurs `parts`), les `rules` et `checks` tels quels s'il y en a, la racine de la worktree. Ne lui dire ni ce qu'on s'attend à trouver, ni ce que l'on sait du document : il doit juger par lui-même.
 
-Un audit incomplet (des objets du texte absents du tableau) se complète avant de continuer : renvoyer l'auditeur sur ce qui manque.
+Un audit incomplet (des objets du texte absents du tableau, une règle sans constat) se complète avant de continuer : renvoyer l'auditeur sur ce qui manque.
 
 ## 4. Contredire
 
@@ -43,13 +44,13 @@ Lancer l'agent `audits:challenger` sur tous les points `blocking` et `important`
 
 ## 5. Écrire la fiche
 
-Selon le guide du rapport. Puis `audits check <fiche>`, jusqu'à ce que tout aille bien.
+Selon le guide du rapport, avec une ligne par règle. Puis `audits check <fiche>`, jusqu'à ce que tout aille bien.
 
 ## 6. Rendre
 
 1. Lancer les vérifications que le dépôt demande avant un commit, puis committer la fiche seule : `docs(audit): <protocole>, <unité>`. Si un garde-fou refuse le commit, en chercher la cause, ne pas le contourner.
 2. Pousser et ouvrir une **PR en brouillon**, sans la fusionner. Son texte : « En bref », la liste des points avec leur niveau, et ce qui n'a pas été vérifié. Sans dépôt distant, s'arrêter au commit et le dire.
-3. Répondre à l'auteur en quelques lignes, dans sa langue (à défaut, celle du dépôt) : combien de points et de quel niveau, le plus important en une phrase, le lien. Puis proposer `/audits:fix`.
+3. Répondre à l'auteur en quelques lignes, dans sa langue (à défaut, celle du dépôt) : combien de points et de quel niveau, le plus important en une phrase, le lien. Nommer à part les points que la machine aurait pu trouver : ce sont des idées de vérification, à signaler au moteur s'il le veut. Puis proposer `/audits:fix`.
 
 ## La première fois
 

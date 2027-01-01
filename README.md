@@ -55,6 +55,8 @@ Un audit regarde **une question** (les preuves, les notations…) sur **une part
 3. **Contredire** : un second agent essaie de réfuter les points sérieux. Seuls ceux qui résistent arrivent dans le rapport.
 4. **Garder la trace** : une fiche par audit dans `.agents/audits/` du dépôt audité, avec la date, le commit, l'empreinte du texte et les points. Le tableau se calcule des fiches.
 
+**Les règles d'abord.** Dans un cours qui a les [conventions](https://github.com/ocourses/conventions), un protocole nomme les règles qu'il juge. L'auditeur reçoit leur page, leur garantie et ce que `./build test` a trouvé : il laisse à la machine ce qu'elle a vérifié, et la fiche dit, règle par règle, qui l'a vérifiée. Si une règle change ensuite, `audits board` le signale sans périmer l'audit. Les preuves et les exercices se jugent sans règle, et un dépôt sans conventions s'audite de la même façon qu'avant.
+
 Un audit ne corrige rien, et ne remplace pas la relecture de l'auteur : aucun point trouvé ne veut pas dire qu'il n'y a pas d'erreur.
 
 Dans le dépôt audité, `audits.toml` dit quels audits s'y font, par priorité ; le premier `/audits:next` l'écrit. Les chapitres viennent de `content/structure.toml` ([doc-engine](https://github.com/ocots/doc-engine)). Le script y trouve aussi, pour les protocoles qui en ont besoin :
@@ -75,7 +77,7 @@ id = "section-2"
 files = ["paper/section2.tex"]
 ```
 
-**Changer un protocole** : augmenter sa `version` seulement si un audit déjà fait devait être refait. Puis l'essayer sur un texte où des erreurs ont été glissées (`tests/trials/`), quelques minutes : `python3 bin/trial proofs`.
+**Changer un protocole** : son en-tête nomme les règles qu'il juge, une par une ou par famille (`rules = ["P3", "SL"]`). Augmenter sa `version` seulement si un audit déjà fait devait être refait. Puis l'essayer sur un texte où des erreurs ont été glissées (`tests/trials/`), quelques minutes : `python3 bin/trial proofs`.
 
 ## Ce qui va ici
 

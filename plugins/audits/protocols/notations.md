@@ -6,6 +6,7 @@ scope = "document"
 units = ["section", "supplement"]
 reads = ["text"]
 also = ["content/notations.toml", "content/macros.tex"]
+rules = ["C2", "C3"]
 +++
 
 # Audit des notations

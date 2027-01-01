@@ -6,6 +6,9 @@ Une section par version, la plus récente d'abord. La section « Unreleased » r
 
 ### Ajouté
 
+- **`audits`** : dans un dépôt qui a les conventions, `writing`, `slides`, `notations` et `references` partent des règles qu'ils jugent et de ce que `./build test` a trouvé. La fiche a une ligne par règle : `machine`, `judged` ou `unverified` (#15).
+- **`audits`** : `audits board` nomme les règles qui ont changé depuis un audit, sans le périmer.
+- **`audits`** : un point que la machine aurait pu trouver est marqué `machine = true`. Sans conventions, rien ne change ; les fiches déjà écrites restent valables.
 - **`pins`** : `/pins:release` publie une version d'une pièce : le numéro et sa raison, la PR de version, puis les dépôts en retard. Le script a pour cela `pins unreleased`, `pins release` et `pins users` (#25).
 - **`pins`** : `/pins:report` signale un défaut d'une pièce par une issue dans son dépôt, tout de suite ; le dépôt qui l'a rencontré ne garde que le contournement (#25).
 
