@@ -61,7 +61,7 @@ def main():
         subprocess.run(["git", "-C", repo, *command], check=True)
     run = subprocess.run(
         ["claude", "-p", "/audits:next", "--plugin-dir", HERE / "plugins/audits",
-         "--permission-mode", "acceptEdits", "--allowedTools", "Bash,WebFetch,WebSearch"],
+         "--add-dir", HERE / "plugins/audits", "--permission-mode", "acceptEdits", "--allowedTools", "Bash,WebFetch,WebSearch"],
         cwd=repo, stdin=subprocess.DEVNULL, capture_output=True, text=True)
     print(run.stdout.strip(), "\n")
 
