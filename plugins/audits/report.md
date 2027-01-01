@@ -6,6 +6,7 @@ Le format de la fiche, et ce que l'on attend de l'auditeur et du contradicteur. 
 
 - **Un audit constate, il ne corrige pas.** Il ne modifie que sa fiche.
 - **Un point se prouve** : le calcul refait, le contre-exemple, la ligne citée. Un doute sans preuve n'est pas un point : il va dans « Non vérifié ».
+- **Un programme qui porte un point se garde** : son chemin est dans le point ; `/audits:next` l'écrit au propre dans le dépôt quand il a un dossier de vérifications (règles `VRF`). L'audit ne modifie toujours que sa fiche.
 - **Tout ce qui a été examiné est compté**, même quand il n'y a rien à dire : un audit sans point n'a de valeur que si l'on sait ce qu'il a couvert.
 - **Ce qui n'a pas pu être vérifié est dit**, avec la raison. Ne jamais affirmer de mémoire ce qu'une source contient.
 - **Hors du protocole** : une ligne à la fin, sans développer.
@@ -57,6 +58,10 @@ C5 = "machine"
 `<fichier>:<ligne>` — <ce qui est écrit, ce qui ne va pas, et la preuve.>
 
 **Proposition** : <le texte ou la formule à mettre à la place.>
+
+## Scripts
+
+<Une ligne : les scripts lancés avant l'audit et leur résultat, ceux gardés dans `code/checks/` avec leur chemin, ou « aucun dossier de vérifications ». Un point réfuté n'y figure pas.>
 
 ## Examiné
 

@@ -2,6 +2,13 @@
 
 Une section par version, la plus récente d'abord. La section « Unreleased » reçoit les changements des PR ; elle devient `## vX.Y.Z — AAAA-MM-JJ` dans la PR qui publie la version, et la fusion de cette PR pose le tag.
 
+## Unreleased
+
+### Modifié
+
+- **`audits`** : les contre-exemples confirmés et les contrôles qui resserviront ne se perdent plus avec le dossier temporaire. L'auditeur et le contradicteur rendent le chemin de leur programme avec chaque point ; `/audits:next` lance avant l'audit les scripts de l'unité (un échec est un point), puis, dans un dépôt qui a `code/checks/`, écrit les scripts au propre dans un commit à part, et la fiche a une ligne « Scripts ». `/audits:fix` relance ceux des énoncés corrigés. Le contradicteur ne lit ni le programme de l'auditeur ni les scripts du dépôt (#30).
+- `rules` passe à agent-rules v0.11.0, qui pose les règles `VRF`.
+
 ## v0.8.0 — 2027-01-01
 
 ### Ajouté

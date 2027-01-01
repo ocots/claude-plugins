@@ -9,7 +9,7 @@ allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/audits:*), Bash("${CLAUDE_PLUGIN_R
 
 L'auteur a demandé : $ARGUMENTS
 
-Le script du registre est `"${CLAUDE_PLUGIN_ROOT}/bin/audits"`, noté `audits` plus bas. Un seul audit par demande, sauf si l'auteur en veut plusieurs. Le texte du document n'est pas modifié.
+Le script du registre est `"${CLAUDE_PLUGIN_ROOT}/bin/audits"`, noté `audits` plus bas. Un seul audit par demande, sauf si l'auteur en veut plusieurs. Le texte du document n'est pas modifié ; s'ajoutent la fiche et, à l'étape 5, les scripts de vérification.
 
 ## 1. Choisir
 
@@ -26,6 +26,7 @@ Dire en une ligne quel audit commence, et pourquoi lui.
 1. Lire les instructions du dépôt (`AGENTS.md`).
 2. Créer une worktree neuve depuis la branche principale à jour, là où le dépôt range les siennes, sur la branche `audit/<protocole>-<unité>`. Récupérer les sous-modules dont les instructions ou les vérifications du dépôt ont besoin.
 3. Si le dépôt a doc-engine, lancer ses vérifications dans cette worktree (`./build test`) avant d'écrire quoi que ce soit : l'auditeur en lira le résultat, qui ne vaut que pour un commit sans modification. Un échec n'arrête pas l'audit ; le dire dans la fiche.
+   Si le dépôt garde des scripts de vérification (règles `VRF`, dossier `code/checks/`), lancer ceux qui portent sur l'unité : `./build checks <mot>`, ou chaque script dont le nom est une étiquette de l'unité. **Un script qui échoue est un point**, ou, si c'est le script qui est faux, à dire dans la fiche. Ne pas les donner à l'auditeur ni au contradicteur.
 4. Dans cette worktree, `audits start <protocole> <unité>` écrit la fiche et donne le protocole, le guide du rapport et les fichiers à lire ; `parts` dit, pour un fichier dont une partie seulement est auditée, laquelle (l'étiquette d'un énoncé, le nom d'une activité). Dans un dépôt qui a les conventions, `rules` donne les règles à juger, avec leur page, leur garantie et ce que la machine a trouvé ; `checks` dit ce que vaut ce résultat : `current`, `old`, `missing` ou `unknown`.
 
 ## 3. Auditer
@@ -42,11 +43,20 @@ Lancer l'agent `audits:challenger` sur tous les points `blocking` et `important`
 - **réfuté** : il va dans « Points écartés », avec la raison ;
 - **indécis** : trancher en refaisant la vérification ; sinon, le mettre dans « Non vérifié ».
 
-## 5. Écrire la fiche
+## 5. Garder les scripts
 
-Selon le guide du rapport, avec une ligne par règle. Puis `audits check <fiche>`, jusqu'à ce que tout aille bien.
+Seulement si le dépôt a un dossier de vérifications (`code/checks/`, règles `VRF`) : sinon, ne pas le créer, le dire dans la fiche.
 
-## 6. Rendre
+1. Reprendre, des dossiers temporaires, le programme de chaque point **confirmé** et de chaque contrôle qui resservira. Jamais celui d'un point réfuté ni d'un essai sans suite.
+2. Les écrire au propre selon les règles `VRF` du dépôt (lues dans ses règles communes) : un script par énoncé, nommé d'après son étiquette, en-tête, verdict et code de sortie. Un brouillon d'agent ne se garde pas tel quel.
+3. Les lancer : ils passent. Un script qui existe déjà et que le texte contredit n'est pas réécrit pour qu'il passe : c'est un point.
+4. Les committer seuls : `test(audit): <protocole>, <unité>`, avant la fiche.
+
+## 6. Écrire la fiche
+
+Selon le guide du rapport, avec une ligne par règle et la ligne « Scripts ». Puis `audits check <fiche>`, jusqu'à ce que tout aille bien.
+
+## 7. Rendre
 
 1. Lancer les vérifications que le dépôt demande avant un commit, puis committer la fiche seule : `docs(audit): <protocole>, <unité>`. Si un garde-fou refuse le commit, en chercher la cause, ne pas le contourner.
 2. Pousser et ouvrir une **PR en brouillon**, sans la fusionner. Son texte : « En bref », la liste des points avec leur niveau, et ce qui n'a pas été vérifié. Sans dépôt distant, s'arrêter au commit et le dire.
