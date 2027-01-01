@@ -5,6 +5,7 @@ summary = "chaque renvoi interne mène au bon résultat, qui dit bien ce qu'on l
 scope = "document"
 units = ["section", "supplement"]
 reads = ["text"]
+rules = ["C5"]
 +++
 
 # Audit des renvois internes

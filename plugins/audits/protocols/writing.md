@@ -5,6 +5,7 @@ summary = "le fil, les amorces, l'usage des résultats, selon les règles d'écr
 scope = "unit"
 units = ["section", "supplement"]
 reads = ["text"]
+rules = ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "C1", "C6"]
 +++
 
 # Audit de la rédaction
@@ -15,7 +16,7 @@ Question : **le lecteur visé sait-il toujours pourquoi la suite arrive, et à q
 
 Ce sont celles du dépôt, pas celles du protocole. Les trouver par son `AGENTS.md` : les règles d'écriture communes (`writing.md` et la page du genre), les conventions du support, la page qui décrit le lecteur. Les lire avant de commencer, et **citer l'identifiant de la règle** dans chaque point. Sans règle écrite, il n'y a pas de point.
 
-Ne pas refaire ce qu'un programme vérifie déjà : les règles disent lesquelles.
+Quand des règles sont données avec l'audit, les juger toutes ; celles que le dépôt a en plus s'appliquent aussi. Ne pas refaire ce qu'un programme vérifie déjà : les règles disent lesquelles.
 
 ## Comment
 

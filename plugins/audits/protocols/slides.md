@@ -5,6 +5,7 @@ summary = "accord entre les transparents et le texte"
 scope = "unit"
 units = ["section", "supplement"]
 reads = ["text", "slides"]
+rules = ["SL"]
 +++
 
 # Audit des transparents

@@ -2,6 +2,18 @@
 
 Une section par version, la plus récente d'abord. La section « Unreleased » reçoit les changements des PR ; elle devient `## vX.Y.Z — AAAA-MM-JJ` dans la PR qui publie la version, et la fusion de cette PR pose le tag.
 
+## Unreleased
+
+### Ajouté
+
+- **`audits`** : dans un dépôt qui a les conventions, `writing`, `slides`, `notations` et `references` partent des règles qu'ils jugent et de ce que `./build test` a trouvé. La fiche a une ligne par règle : `machine`, `judged` ou `unverified` (#15).
+- **`audits`** : `audits board` nomme les règles qui ont changé depuis un audit, sans le périmer.
+- **`audits`** : un point que la machine aurait pu trouver est marqué `machine = true`.
+
+Sans conventions, rien ne change ; les fiches déjà écrites restent valables.
+
+---
+
 ## v0.7.0 — 2027-01-01
 
 ### Ajouté
